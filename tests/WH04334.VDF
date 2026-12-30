@@ -1,0 +1,17 @@
+[Info]
+Version=334.004.4
+; Selbst geschriebene Testdatei, kein Original
+[ProcessDigin]
+1=Flamme;Hs_Operation_Mode_Status_00_b1
+[ProcessValues]
+1=[°C] Vorlauf;Flow_Temperature_00
+2=[°C] Rücklauf;Return_Temperature_02
+3=Gasdruck;GDW_Status_02
+[Parameter]
+1=Maximum;Hs_Max_00
+[PVARS]
+B=Hs_Operation_Mode_Status_00_b1; E=; I=0x2531.0x00; DT=UInt32; O=0; G=1; MIN=0; MAX=1; MASK=0x02; CADR=0x0000;
+B=Flow_Temperature_00; E=; I=0x2536.0x00; DT=SInt; O=0; G=0.1; MIN=0; MAX=150; CADR=0x0000;
+B=Return_Temperature_02; E=; I=0x2720.0x02; DT=SInt; O=0; G=0.1; MIN=0; MAX=150; CADR=0x0100;
+B=GDW_Status_02; E=; I=0x2763.0x02; DT=UChar; O=0; G=1; MIN=0; MAX=1; CADR=0x0100;
+B=Hs_Max_00; E=; I=0x2540.0x00; DT=UInt; O=0; G=0.1; MIN=0; MAX=100; CADR=0x0000;

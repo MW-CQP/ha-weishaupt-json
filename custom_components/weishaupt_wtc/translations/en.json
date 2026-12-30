@@ -1,0 +1,32 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Weishaupt WTC",
+        "description": "The heating serves only one client. Close WEM-Diag and disable other integrations that poll it.",
+        "data": {
+          "host": "System device address",
+          "username": "Username",
+          "password": "Password"
+        }
+      },
+      "reconfigure": {
+        "title": "Weishaupt WTC",
+        "description": "The heating serves only one client. Close WEM-Diag and disable other integrations that poll it.",
+        "data": {
+          "host": "System device address",
+          "username": "Username",
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Wrong username or password",
+      "cannot_connect": "The system device does not answer. Is the JSON interface enabled, the WEM portal disabled and WEM-Diag closed?"
+    },
+    "abort": {
+      "already_configured": "This heating is already configured",
+      "reconfigure_successful": "Credentials updated"
+    }
+  }
+}

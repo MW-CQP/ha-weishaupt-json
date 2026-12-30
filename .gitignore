@@ -224,3 +224,6 @@ __marimo__/
 
 # Original-VDF-Dateien (nur lokal)
 .vdf/
+
+# Aus den VDF erzeugt (tools/vdf_zu_json.py), enthält Herstellertexte
+custom_components/weishaupt_wtc/geraete/

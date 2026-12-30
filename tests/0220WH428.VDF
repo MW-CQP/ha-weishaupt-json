@@ -1,0 +1,38 @@
+[Info]
+Version=428.220.4
+; Selbst geschriebene Testdatei, kein Original
+[ProcessValues]
+1=[°C] Kollektor;MOD_SM_Sol_Buf_1_Temp_3_02
+2=HK [°C] txt_AUSSEN;MOD_HC_Temperature_Array_01
+3=Zirkulation;MOD_DHW_Status_of_Circ_pump_02;0:aus;1:ein
+[ProcessValues_SLAVE]
+1=falsch;MOD_HC_Temperature_Array_01
+[ProcessStatus]
+1=NO_ITEM:Systemfehler;
+2=Nummer;MOD_SM_Systemerror_U16_03;0:kein Fehler;0x0A:Busfehler
+[PARAS2_C]
+Caption=HK-Parameter
+[PARAS2]
+1=Heizkurve;MOD_HC_heat_slope_02
+2=Betriebsart;MOD_HC_Prog_Switch_User_02;1:Standby;2:Automatik
+3=Heizkreisfunktion;MOD_HC_Heatcircuit_variant_02;0:inaktiv;1:aktiv
+4=Regler;MOD_HC_Service_02;ACCESS=2
+[READONLY_C]
+Caption=nur Anzeige
+[READONLY]
+1=Solar;MOD_SM_Hyd_Crit_Sol_00;0:Nein;1:Ja;
+2=Zirkulationspumpe;MOD_DHW_Circ_Pump_Run_Variant_02;0:Nein;1:Ja
+3=Name;Manufacturer_Device_Name_00
+[PVARS]
+B=MOD_SM_Sol_Buf_1_Temp_3_02;	E=;	I=0x2600.0x02;	DT=SInt;	O=0;	G=0.1;	MIN=-10;	MAX=100;	CADR=0x0100;
+B=MOD_HC_Temperature_Array_01;	E=;	I=0x29DF.0x01;	DT=SINt;	O=0;	G=0.1;	MIN=-50;	MAX=50;	CADR=0x0400;
+B=MOD_DHW_Status_of_Circ_pump_02; E=; I=0x2A10.0x02; DT=UChar; O=0; G=1; MIN=0; MAX=1; CADR=0x0500;
+B=MOD_SM_Systemerror_U16_03; E=; I=0x273F.0x00; DT=SChar; O=0; G=1; MIN=0; MAX=255; RELANF=2 CADR=0x0100;
+B=MOD_HC_heat_slope_02; E=; I=0x294B.0x02; DT=UInt; O=0; G=0.1; MIN=0; MAX=40; CADR=0x0400;
+B=MOD_HC_Prog_Switch_User_02; E=; I=0x2933.0x02; DT=UChar; O=0; G=1; MIN=0; MAX=8; CADR=0x0400;
+B=MOD_HC_Heatcircuit_variant_02; E=; I=0x2956.0x02; DT=UChar; O=0; G=1; MIN=0; MAX=1; CADR=0x0400;
+B=MOD_HC_Service_02; E=; I=0x2957.0x02; DT=UChar; O=0; G=1; MIN=0; MAX=1; CADR=0x0400;
+B=MOD_SM_Hyd_Crit_Sol_00; E=; I=0x276F.0x00; DT=UChar; O=0; G=1; MIN=0; MAX=1; CADR=0x0100;
+B=MOD_DHW_Circ_Pump_Run_Variant_02; E=; I=0x2A0E.0x02; DT=UChar; O=0; G=1; MIN=0; MAX=3; CADR=0x0500;
+B=Manufacturer_Device_Name_00; E=; I=0x1008.0x00; DT=STR; O=0; G=28; MIN=0; MAX=0; CADR=0x0000;
+B=MOD_GW_XMPP_Random_Code_00; E=; I=0x2600.0x00; DT=UInt32; O=0; G=1; MIN=0; MAX=0xFFFFFFFF; CADR=0x0600;

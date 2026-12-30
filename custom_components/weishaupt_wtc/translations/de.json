@@ -1,0 +1,32 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Weishaupt WTC",
+        "description": "Die Heizung bedient nur einen Client. Beende vorher WEM-Diag und andere Integrationen, die sie abfragen.",
+        "data": {
+          "host": "Adresse des Systemgeräts",
+          "username": "Benutzername",
+          "password": "Passwort"
+        }
+      },
+      "reconfigure": {
+        "title": "Weishaupt WTC",
+        "description": "Die Heizung bedient nur einen Client. Beende vorher WEM-Diag und andere Integrationen, die sie abfragen.",
+        "data": {
+          "host": "Adresse des Systemgeräts",
+          "username": "Benutzername",
+          "password": "Passwort"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Benutzername oder Passwort falsch",
+      "cannot_connect": "Das Systemgerät antwortet nicht. Ist die JSON-Schnittstelle eingeschaltet, das WEM-Portal ausgeschaltet und WEM-Diag beendet?"
+    },
+    "abort": {
+      "already_configured": "Diese Heizung ist schon eingerichtet",
+      "reconfigure_successful": "Zugangsdaten geändert"
+    }
+  }
+}

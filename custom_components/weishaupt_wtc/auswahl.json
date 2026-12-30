@@ -1,0 +1,60 @@
+{
+  "hinweis": "Hier steht, was die Integration liest und schreibt. Namen sind VDF-Variablen, * steht für beliebige Zeichen. Nach einer Änderung die Integration neu laden.",
+
+  "lesen": {
+    "30": [
+      "Hs_Operation_Mode_Status_00_b1",
+      "Flow_Temperature_00",
+      "Vpt2_Flow_Temperature_02",
+      "Return_Temperature_02",
+      "Flue_Temperature_00",
+      "Vpt2_Flow_Volume_02",
+      "Vpt2_Pressure_02",
+      "Vpt2_Actual_Power_02",
+      "Hs_Capacity_Rel_00",
+      "Hs_Act_Operation_Mode_00",
+      "We_Monitor_Status_00",
+      "Module_1_U*_0C"
+    ],
+    "60": [
+      "MOD_HC_Temperature_Array_01",
+      "MOD_HC_Temp_Room_CTRL_02",
+      "MOD_HC_ACT_Temp_Room_DES_02",
+      "MOD_HC_ACT_Temp_Flow_DES_02",
+      "MOD_HC_Temp_Flow_CTRL_02",
+      "MOD_HC_act_fct_status_04",
+      "MOD_DHW_Temperature_DHW_02",
+      "MOD_DHW_Temp_Circulation_02",
+      "MOD_DHW_DHW_ACTUAL_STATUS_02",
+      "DEV_Temperature_BT_02",
+      "DEV_Room_Temperature_00",
+      "DEV_Relative_Room_Humity_00"
+    ]
+  },
+
+  "schreiben": [],
+
+  "optionen": [
+    "MOD_SM_Hyd_Crit_*",
+    "MOD_SM_Hyd_Opt_*",
+    "MOD_SM_Hyd_Selected_Hydraulic_02",
+    "MOD_DHW_Circ_Pump_Run_Variant_02",
+    "MOD_DHW_SECOND_SENSOR_PRESENT_02",
+    "MOD_HC_Heatcircuit_variant_02",
+    "MOD_HC_control_variant_02",
+    "MOD_HC_circuit_type_02",
+    "DEV_Mf?_Function_?_02",
+    "DEV_Number_Of_Collector_Modules_02",
+    "Oem_*Type_0?",
+    "Option_*"
+  ],
+
+  "ausblenden": [
+    { "option": "MOD_HC_Heatcircuit_variant_02", "wenn": [0], "variablen": ["MOD_HC_ACT_*", "MOD_HC_Temp_Room_*", "MOD_HC_Temp_Flow_*", "MOD_HC_act_fct_*", "MOD_HC_party_*", "MOD_HC_Vacation_*"] },
+    { "option": "MOD_DHW_Circ_Pump_Run_Variant_02", "wenn": [0], "variablen": ["MOD_DHW_*Circ*", "MOD_DHW_*Zirk*"] },
+    { "option": "MOD_SM_Hyd_Crit_Sol_00", "wenn": [0], "variablen": ["MOD_SM_Sol_*"] },
+    { "option": "Oem_Boiler_Type_00", "wenn": [0, 1, 2, 3, 4], "variablen": ["*Dhw_Combi_*"] },
+    { "option": "Option_Vpt2_00", "wenn": [0], "variablen": ["Vpt2_*"] },
+    { "option": "Option_Gdw_00", "wenn": [0], "variablen": ["GDW_Status_02"] }
+  ]
+}
