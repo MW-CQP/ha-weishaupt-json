@@ -1,14 +1,17 @@
-"""Sensoren für alle Werte aus "lesen", dazu Fehlerliste und Fehlerstatistik."""
+"""Sensoren für alle Werte aus "lesen", dazu Fehlerliste, Fehlerstatistik und Wärmestatistik."""
 
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
+from homeassistant.const import UnitOfEnergy
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
 
 from .coordinator import WeishauptConfigEntry
 from .entity import WeishauptEntity, answered_points
 from .fehler import HISTORIES, STATISTIC, read_history
+from .waerme import HEAT, period
 
 DEVICE_CLASSES = {
     "°C": SensorDeviceClass.TEMPERATURE,
@@ -31,7 +34,11 @@ async def async_setup_entry(
         for coordinator, point in answered_points(entry, "sensor")
     )
     hourly = entry.runtime_data.hourly
-    kinds = {"fehler": WeishauptErrorList, "statistik": WeishauptErrorStatistic}
+    kinds = {
+        "fehler": WeishauptErrorList,
+        "statistik": WeishauptErrorStatistic,
+        "waerme": WeishauptHeatStatistic,
+    }
     async_add_entities(
         kinds[point.kind](entry, hourly, point) for point in hourly.points if point.kind in kinds
     )
@@ -128,3 +135,35 @@ class WeishauptErrorStatistic(_HourlySensor):
         names = {v.var: v.name for v in self.variables}
         counts = sorted(self.raw.items(), key=lambda item: -item[1])
         return {names[var]: count for var, count in counts if count}
+
+
+class WeishauptHeatStatistic(_HourlySensor):
+    """Zustand: erzeugte Wärme von gestern. Attribute: Tage, Monate und Jahre in kWh."""
+
+    _attr_device_class = SensorDeviceClass.ENERGY
+    _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
+    _unrecorded_attributes = frozenset({"tage", "monate", "jahre"})
+
+    def __init__(self, entry, coordinator, point) -> None:
+        super().__init__(entry, coordinator, point)
+        self._attr_name = "Wärmestatistik"
+        # Das erste Register hat schon einen eigenen Sensor.
+        self._attr_unique_id = f"{entry.entry_id}_{self.variable.address.hex}_waermestatistik"
+
+    @property
+    def native_value(self) -> float | None:
+        days = self.extra_state_attributes["tage"]
+        newest = days.get(max(days, default=None), {})
+        return round(sum(newest.values()), 2) if newest else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Je Zeitraum z. B. {"2026-12": {"heizung": 3257.48, "warmwasser": 321.11}}."""
+        result = {"tage": {}, "monate": {}, "jahre": {}}
+        today = dt_util.now().date()
+        for variable, value in zip(self.variables, self.values, strict=True):
+            if value is not None:
+                kind, time = period(variable.name, today)
+                use = "heizung" if HEAT.fullmatch(variable.var)[1] == "Hc" else "warmwasser"
+                result[kind].setdefault(time, {})[use] = value
+        return result

@@ -32,8 +32,16 @@ def _setting(name, ox, maximum) -> dict:
     return _variable(name, ox, 0x400, 1, min=0, max=maximum, group="PARAS2", setting=True)
 
 
+def _heat(use, ox, sub, name) -> dict:
+    return _variable(f"DEV_Stat_Hs_Qntyheat_{use}_{sub}", ox, 0, 4,
+                     factor=0.01, unit="kWh", name=f"Energie WTC [ {name}]", group="READONLY1")
+
+
 EXTRA = {
     428: [
+        _heat("Hc", 0x253C, "1A", "Tag 1"), _heat("Hc", 0x253C, "1B", "Tag 2"),
+        _heat("Dhw", 0x253D, "1A", "Tag 1"), _heat("Hc", 0x253C, "26", "Monat 1"),
+        _heat("Hc", 0x253C, "32", "Jahr 1"),
         *_block("MOD_HC_RoomTimeProgramm_3_", 0x2551, 0x400, range(3, 115), 4),
         _setting("MOD_HC_party_endtime_02", 0x2588, 23),
         _setting("MOD_HC_party_endtime_03", 0x2588, 59),
@@ -89,6 +97,8 @@ class FakeHeating:
             "0901266302": "80",
             "0200258802": "16", "0200258803": "1e", "0200258902": "03",
             "0200258502": "0e", "0200258503": "01", "0200258504": "01",
+            "0900253c1a": "00002554", "0900253c1b": "00002734", "0900253d1a": "000005d6",
+            "0900253c26": "0004f874", "0900253c32": "001e234f",
             "0700270016": "00d5", "0700270095": "000c", "070027009c": "0000",
         }
         values = [value for day in WEEK for value in day]

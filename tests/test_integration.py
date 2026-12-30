@@ -213,6 +213,18 @@ async def test_errors(hass, entry):
     assert counts == {"W22 Flammenausfall im Betrieb": 213, "F21 Keine Flamme": 12}
 
 
+async def test_heat_statistic(hass, entry):
+    await hass.async_block_till_done(wait_background_tasks=True)
+    state = hass.states.get(entity_id(hass, "waermestatistik"))
+    assert state.state == "110.5"
+    # Das Datum hängt vom heutigen Tag ab, siehe test_period.
+    assert [list(state.attributes[kind].values()) for kind in ("tage", "monate", "jahre")] == [
+        [{"heizung": 95.56, "warmwasser": 14.94}, {"heizung": 100.36}],
+        [{"heizung": 3257.48}],
+        [{"heizung": 19751.19}],
+    ]
+
+
 async def test_panel(hass, entry, hass_client):
     path = f"weishaupt-{entry.entry_id.lower()}"
     panel = hass.data["frontend_panels"][path].to_response()

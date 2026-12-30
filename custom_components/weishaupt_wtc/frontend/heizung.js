@@ -43,6 +43,12 @@ const HISTORY = [
   [WATER, "Warmwasser", "var(--series-4)"],
 ];
 
+// Wärmestatistik: Schlüssel, Beschriftung und Farbe
+const HEAT = [
+  ["heizung", "Heizung", "var(--series-2)"],
+  ["warmwasser", "Warmwasser", "var(--series-4)"],
+];
+
 /** Element bauen. Texte kommen immer als Textknoten hinein, nie als HTML. */
 function h(tag, props = {}, ...children) {
   const svg = ["svg", "g", "path", "line", "rect", "circle", "text", "polyline"].includes(tag);
@@ -57,6 +63,13 @@ function h(tag, props = {}, ...children) {
 }
 
 const number = (value) => value.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+/** Runde Achsenwerte ab 0, der letzte liegt nicht unter high. */
+function niceTicks(high) {
+  const power = 10 ** Math.floor(Math.log10(Math.max(high, 1)));
+  const step = [0.2, 0.5, 1, 2].map((factor) => factor * power).find((size) => high / size <= 6);
+  return Array.from({ length: Math.max(1, Math.ceil(high / step)) + 1 }, (_, i) => i * step);
+}
+
 const clock = (quarter) =>
   `${String(Math.floor(quarter / 4)).padStart(2, "0")}:${String((quarter % 4) * 15).padStart(2, "0")}`;
 
@@ -144,6 +157,7 @@ th.text, td.text { text-align: left; white-space: nowrap; }
 .errors th:first-child, .errors td:first-child { position: sticky; left: 0; background: var(--panel); }
 .share { display: flex; gap: 2px; height: 14px; margin: 4px 0; }
 .share i { border-radius: 4px; min-width: 2px; }
+summary { cursor: pointer; margin-top: 8px; }
 .count { display: grid; grid-template-columns: minmax(120px, 2fr) 3fr 48px; gap: 10px;
   align-items: center; padding: 4px 0; }
 .count i { height: 12px; border-radius: 0 4px 4px 0; background: var(--series-1); }
@@ -261,6 +275,7 @@ class WeishauptPanel extends HTMLElement {
     this._menu.narrow = this._narrow;
     const pages = {
       Übersicht: this._overview(),
+      Statistik: this._statisticPage(),
       Heizkurve: this._curvePage(),
       Zeitprogramme: this._programPage(),
       Einstellungen: this._settingsPage(),
@@ -819,6 +834,84 @@ class WeishauptPanel extends HTMLElement {
   _hours() {
     return h("div", { class: "hours", "aria-hidden": "true" }, Array.from({ length: 13 }, (_, i) =>
       h("span", { style: `left: ${(i / 12) * 100}%` }, String(i * 2))));
+  }
+
+  // --- Statistik -----------------------------------------------------------
+
+  _statisticPage() {
+    const date = (time, options) => new Date(`${time}T00:00`).toLocaleDateString("de-DE", options);
+    return h("main", { hidden: true },
+      h("section", { class: "wide" }, h("h2", {}, "Erzeugte Wärme"),
+        h("p", { class: "muted" }, "Wärme, die der Kessel abgegeben hat, in kWh. "
+          + "Das ist nicht der Gasverbrauch."),
+        this._legend(HEAT.map(([, label, color]) => [label, color]))),
+      this._heatCard("Tage", "tage",
+        (time) => `${Number(time.slice(8))}.`,
+        (time) => date(time, { weekday: "long", day: "numeric", month: "long" })),
+      this._heatCard("Monate", "monate",
+        (time) => date(`${time}-01`, { month: "short" }),
+        (time) => date(`${time}-01`, { month: "long", year: "numeric" })),
+      this._heatCard("Jahre", "jahre", (time) => time, (time) => time),
+      h("section", {}, h("h2", {}, "Brenner und Wartung"),
+        this._row("eea_n_burner_on_00", "Brennerstarts"),
+        this._row("eea_h_burner_on_00", "Betriebsstunden"),
+        this._row("service_interval_00", "Wartungsintervall"),
+        this._row("service_interval_timer_00", "Zeit bis zur nächsten Wartung")));
+  }
+
+  /** Gestapelte Säulen und Tabelle. short beschriftet die Achse, long die Tabelle. */
+  _heatCard(title, kind, short, long) {
+    const svg = h("svg", { role: "img", "aria-label": `Erzeugte Wärme, ${title}` });
+    const readout = h("p", { class: "muted", style: "min-height: 1.4em; margin: 4px 0 0" });
+    const table = h("table");
+    const kwh = (value) => value.toLocaleString("de-DE", { maximumFractionDigits: 0 });
+    const total = (values) => HEAT.reduce((sum, [use]) => sum + (values[use] ?? 0), 0);
+    let drawn;
+    this._updaters.push(() => {
+      const data = this._state("waermestatistik")?.attributes[kind];
+      const width = svg.parentElement.clientWidth;
+      // Sonst verschwände der abgelesene Wert bei jeder neuen Messung.
+      if (data && drawn?.data === data && drawn.width === width) return;
+      drawn = { data, width };
+      const rows = Object.entries(data ?? {}).sort();
+      if (!rows.length) {
+        readout.textContent = "Wird noch von der Heizung gelesen.";
+        return;
+      }
+      // Der letzte Monat und das letzte Jahr laufen noch.
+      const name = ([time], index) =>
+        long(time) + (kind !== "tage" && index === rows.length - 1 ? " bis gestern" : "");
+      const ticks = niceTicks(Math.max(...rows.map(([, values]) => total(values))));
+      const { x, y } = this._axes(svg, 220, [0, rows.length], [0, ticks.at(-1)],
+        rows.map(([time], index) => [index + 0.5, short(time)]), ticks);
+      const size = Math.min(48, (x(1) - x(0)) * 0.7);
+      rows.forEach(([, values], index) => {
+        let sum = 0;
+        for (const [use, , color] of HEAT) {
+          const top = y(sum + (values[use] ?? 0));
+          const height = y(sum) - top - (sum ? 2 : 0); // kleine Lücke zwischen den Teilen
+          sum += values[use] ?? 0;
+          if (height > 0) svg.append(h("rect", { x: x(index + 0.5) - size / 2, y: top, width: size, height, fill: color }));
+        }
+        const show = () => {
+          readout.textContent = `${name(rows[index], index)}: ${kwh(sum)} kWh (${HEAT.map(([use, label]) =>
+            `${label} ${kwh(values[use] ?? 0)}`).join(", ")})`;
+        };
+        svg.append(h("rect", {
+          x: x(index), y: 0, width: x(1) - x(0), height: 220, fill: "transparent",
+          onpointerenter: show, onpointerdown: show,
+        }));
+        if (index === rows.length - 1) show();
+      });
+      table.replaceChildren(
+        h("thead", {}, h("tr", {}, h("th", { class: "text" }, "Zeitraum"),
+          HEAT.map(([, label]) => h("th", {}, label)), h("th", {}, "Gesamt"))),
+        h("tbody", {}, rows.map((row, index) => h("tr", {}, h("td", { class: "text" }, name(row, index)),
+          HEAT.map(([use]) => h("td", {}, row[1][use] == null ? "–" : kwh(row[1][use]))),
+          h("td", {}, kwh(total(row[1]))))).reverse()));
+    });
+    return h("section", {}, h("h2", {}, title), h("div", {}, svg), readout,
+      h("details", {}, h("summary", {}, "Tabelle"), h("div", { class: "scroll" }, table)));
   }
 
   // --- Fehler --------------------------------------------------------------

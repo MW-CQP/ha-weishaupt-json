@@ -26,6 +26,7 @@ In der Heizung muss die JSON-Schnittstelle ein- und das WEM-Portal ausgeschaltet
 Nach der Einrichtung erscheint in der Seitenleiste **Heizung**, es ist nichts weiter zu installieren.
 
 - **Übersicht:** Messwerte und Temperaturverlauf. Ein Klick auf einen Wert öffnet seine Details.
+- **Statistik:** Erzeugte Wärme für Heizung und Warmwasser (12 Tage, 12 Monate, 5 Jahre), Brennerstarts, Betriebsstunden, Wartungsintervall und Zeit bis zur Wartung. Erzeugte Wärme ist nicht der Gasverbrauch.
 - **Heizkurve:** Diagramm und Einstellungen. Änderungen sind sofort als Vorschau zu sehen. Weishaupt veröffentlicht keine Formel, die Kurve ist an das Diagramm der Anleitung 83309301 angenähert (Abweichung bis etwa 2 K).
 - **Zeitprogramme:** Niveau wählen und Zeiträume in den Zeitplan ziehen oder mit „Zeitraum eintragen“ eingeben.
 - **Einstellungen:** Betriebsart, Warmwasser, Party und Urlaub.
@@ -42,6 +43,7 @@ Alles steht in `custom_components/weishaupt_wtc/auswahl.json`. Namen sind VDF-Va
 | `lesen` | Abfrageintervall in Sekunden (mindestens 10) und die Werte dazu |
 | `schreiben` | Einstellbare Werte. `min`, `max` und `schritt` engen die Grenzen der VDF ein, `texte` benennt Codes, `art` ist `uhrzeit` oder `datum`. `{}` übernimmt alles aus der VDF |
 | `namen` | Eigene Bezeichnungen |
+| `einheiten` | Einheiten, die in der VDF fehlen |
 | `optionen` | Variablen, die die Ausstattung beschreiben |
 | `ausblenden` | Welche Werte bei welcher Option wegfallen |
 
@@ -68,7 +70,11 @@ Jedes Zeitprogramm hat ein Textfeld je Wochentag, zum Beispiel `00:00 Absenk, 05
 - **Fehlerliste:** Der Zustand ist der neueste Eintrag, das Attribut `fehler` enthält alle, beim Feuerungsautomaten samt Umgebungsdaten.
 - **Fehlerstatistik:** Der Zustand ist die Summe, die Attribute zeigen, welcher Fehler wie oft aufgetreten ist.
 
-Zeitprogramme, Fehlerlisten und Fehlerstatistik werden stündlich gelesen, zum ersten Mal gleich nach dem Start. Bis dahin sind sie etwa ein bis drei Minuten nicht verfügbar.
+## Wärmestatistik
+
+Der Zustand ist die erzeugte Wärme von gestern, die Attribute `tage`, `monate` und `jahre` enthalten die Werte je Zeitraum. Die Heizung nennt kein Datum, es wird aus dem heutigen Tag berechnet. In der ersten Stunde nach Mitternacht kann es deshalb um einen Tag verschoben sein.
+
+Zeitprogramme, Fehlerlisten und Statistiken werden stündlich gelesen, zum ersten Mal gleich nach dem Start. Bis dahin sind sie etwa ein bis drei Minuten nicht verfügbar.
 
 ## Tests
 

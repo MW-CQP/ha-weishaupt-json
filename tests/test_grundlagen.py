@@ -1,11 +1,12 @@
 """Umwandlung, Telegramme, Busscan und Umrechnung ohne Home Assistant."""
 
+from datetime import date
 import json
 from pathlib import Path
 
 import pytest
 
-from custom_components.weishaupt_wtc import fehler, geraet, zeitprogramm
+from custom_components.weishaupt_wtc import fehler, geraet, waerme, zeitprogramm
 from custom_components.weishaupt_wtc.bus import BusDevice, async_scan
 from custom_components.weishaupt_wtc.client import (
     Address,
@@ -218,3 +219,15 @@ def test_real_descriptions(monkeypatch):
         variable = known[name]
         assert vg[2:16] == f"{variable.address.hex}{variable.address.size:04x}", name
         assert variable.decode(bytes.fromhex(vg[16:])) == expected, name
+
+
+@pytest.mark.parametrize(("name", "today", "expected"), [
+    ("Energie WTC Heizung [ Tag 1]", date(2027, 1, 1), ("tage", "2026-12-31")),
+    ("Wärmemenge HZ [Monat 1]", date(2026, 12, 30), ("monate", "2026-12")),
+    ("Energie WTC Heizung [ Monat 12]", date(2026, 12, 30), ("monate", "2026-01")),
+    ("Energie WTC Heizung [ Monat 2]", date(2027, 1, 1), ("monate", "2026-12")),
+    ("Energie: Monat Vorjahr 1 (DEV_1)", date(2026, 12, 30), ("monate", "2025-12")),
+    ("Energie WTC Heizung [ Jahr 5]", date(2026, 12, 30), ("jahre", "2022")),
+])
+def test_period(name, today, expected):
+    assert waerme.period(name, today) == expected

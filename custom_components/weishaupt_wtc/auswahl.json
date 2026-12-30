@@ -39,7 +39,9 @@
       "DEV_Stat_Hs_Qntyheat_Dhw_26",
       "DEV_Stat_Hs_Qntyheat_Dhw_32",
       "Eea_N_Burner_On_00",
-      "Eea_H_Burner_On_00"
+      "Eea_H_Burner_On_00",
+      "Service_Interval_00",
+      "Service_Interval_Timer_00"
     ]
   },
 
@@ -64,7 +66,12 @@
     "MOD_HC_Vacation_Date_End_02": {"art": "datum"}
   },
 
+  "einheiten": {
+    "Service_Interval_Timer_00": "h"
+  },
+
   "namen": {
+    "Service_Interval_Timer_00": "Zeit bis Wartung",
     "MOD_HC_Prog_Switch_User_02": "Betriebsart Heizkreis",
     "MOD_HC_heat_slope_parallel_shift_02": "Heizkurve Parallelverschiebung",
     "MOD_DHW_DHW_setpoint_standard_02": "Warmwasser Normal",

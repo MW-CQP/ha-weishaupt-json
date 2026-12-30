@@ -24,6 +24,7 @@ from .geraet import (
     matches,
     option_variables,
 )
+from .waerme import HEAT, PERIOD
 from .zeitprogramm import PROGRAMS, SUBS
 
 _LOGGER = logging.getLogger(__name__)
@@ -60,7 +61,7 @@ class Plant:
 class Point:
     """Ein ausgewählter Wert eines Geräts, meist aus einer Variablen.
 
-    kind: sensor, number, select, uhrzeit, datum, programm, fehler oder statistik.
+    kind: sensor, number, select, uhrzeit, datum, programm, fehler, statistik oder waerme.
     """
 
     device: PlantDevice
@@ -116,7 +117,9 @@ def select_points(plant: Plant, selection: dict) -> dict[int, list[Point]]:
                 point = Point(device, [variable], "sensor")
             if seconds is not None:
                 name = selection["namen"].get(variable.var, variable.name)
-                point.variables[0] = replace(point.variables[0], name=name)
+                # Manchen Werten fehlt die Einheit in der VDF.
+                unit = selection["einheiten"].get(variable.var, variable.unit)
+                point.variables[0] = replace(point.variables[0], name=name, unit=unit)
                 result.setdefault(seconds, []).append(point)
     return result
 
@@ -146,7 +149,7 @@ def _writable_point(
 
 
 def hourly_points(plant: Plant) -> list[Point]:
-    """Zeitprogramme, Fehlerlisten und Fehlerstatistik: viele Register, die sich selten ändern."""
+    """Zeitprogramme, Fehlerlisten und Statistiken: viele Register, die sich selten ändern."""
     points = []
     for device in plant.devices:
         by_name = {v.var: v for v in device.variables}
@@ -163,6 +166,9 @@ def hourly_points(plant: Plant) -> list[Point]:
                 points.append(Point(device, history, "fehler"))
         if counters := [v for v in device.variables if v.var.startswith(STATISTIC) and v.group]:
             points.append(Point(device, counters, "statistik"))
+        heat = [v for v in device.variables if HEAT.fullmatch(v.var) and PERIOD.search(v.name)]
+        if heat:
+            points.append(Point(device, heat, "waerme"))
     return points
 
 

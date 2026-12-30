@@ -20,6 +20,9 @@ for (const [outside, slope, shift, flow] of
   [[0, 10, 7, 47.8], [-20, 10, 7, 60], [10, 10, 0, 32.8], [0, 5, 0, 30.3], [0, 17.5, 7, 63.8]]) {
   assert.ok(Math.abs(flowTarget(outside, 21, slope, shift, 0, 80) - flow) < 2);
 }
+assert.deepEqual(niceTicks(136.4), [0, 50, 100, 150]);
+assert.deepEqual(niceTicks(24332), [0, 5000, 10000, 15000, 20000, 25000]);
+assert.deepEqual(niceTicks(0).length, 2);
 assert.equal(flowTarget(20, 21, 10, 8, 35, 65), 35);
 assert.equal(flowTarget(-30, 21, 20, 8, 35, 65), 65);
 """
