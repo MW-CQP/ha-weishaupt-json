@@ -8,6 +8,9 @@
           "host": "Adresse des Systemgeräts",
           "username": "Benutzername",
           "password": "Passwort"
+        },
+        "data_description": {
+          "host": "Am besten die IP-Adresse. Ein Name wie wem-sg funktioniert nur, wenn Home Assistant ihn auflösen kann, oft erst vollständig als wem-sg.fritz.box."
         }
       },
       "reconfigure": {
@@ -17,12 +20,16 @@
           "host": "Adresse des Systemgeräts",
           "username": "Benutzername",
           "password": "Passwort"
+        },
+        "data_description": {
+          "host": "Am besten die IP-Adresse. Ein Name wie wem-sg funktioniert nur, wenn Home Assistant ihn auflösen kann, oft erst vollständig als wem-sg.fritz.box."
         }
       }
     },
     "error": {
       "invalid_auth": "Benutzername oder Passwort falsch",
-      "cannot_connect": "Das Systemgerät antwortet nicht. Ist die JSON-Schnittstelle eingeschaltet, das WEM-Portal ausgeschaltet und WEM-Diag beendet?"
+      "cannot_connect": "Das Systemgerät antwortet nicht. Ist die JSON-Schnittstelle eingeschaltet, das WEM-Portal ausgeschaltet und WEM-Diag beendet?",
+      "unknown_host": "Home Assistant kann diesen Namen nicht auflösen. Bitte die IP-Adresse oder den vollständigen Namen eintragen, z. B. wem-sg.fritz.box."
     },
     "abort": {
       "already_configured": "Diese Heizung ist schon eingerichtet",

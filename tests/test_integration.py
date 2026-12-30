@@ -1,5 +1,8 @@
 """Die Integration in Home Assistant mit simulierter Heizung."""
 
+from unittest.mock import Mock
+
+import aiohttp
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -113,6 +116,9 @@ async def test_config_flow(hass, heating):
     flow = await start()
     result = await hass.config_entries.flow.async_configure(flow["flow_id"], DATA)
     assert result["errors"] == {"base": "invalid_auth"}
+    heating.fail = aiohttp.ClientConnectorDNSError(Mock(), OSError("Name unbekannt"))
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"], DATA)
+    assert result["errors"] == {"base": "unknown_host"}
     heating.fail = None
     result = await hass.config_entries.flow.async_configure(flow["flow_id"], DATA)
     assert result["type"] == "create_entry"

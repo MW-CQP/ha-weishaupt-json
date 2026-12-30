@@ -12,7 +12,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
 
 from .bus import async_scan
-from .client import WeishauptAuthError, WeishauptClient, WeishauptError
+from .client import WeishauptAuthError, WeishauptClient, WeishauptError, WeishauptNameError
 from .const import DOMAIN
 
 SCHEMA = vol.Schema(
@@ -54,6 +54,8 @@ class WeishauptConfigFlow(ConfigFlow, domain=DOMAIN):
                 await async_scan(client)
             except WeishauptAuthError:
                 errors["base"] = "invalid_auth"
+            except WeishauptNameError:
+                errors["base"] = "unknown_host"
             except WeishauptError:
                 errors["base"] = "cannot_connect"
             else:

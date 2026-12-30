@@ -34,6 +34,10 @@ class WeishauptAuthError(WeishauptError):
     """Benutzername oder Passwort falsch."""
 
 
+class WeishauptNameError(WeishauptError):
+    """Der Gerätename lässt sich nicht in eine IP-Adresse auflösen."""
+
+
 @dataclass(frozen=True)
 class Address:
     """Adresse eines Registers samt Länge in Byte."""
@@ -85,6 +89,8 @@ class WeishauptClient:
                     if response.status != 200:
                         raise WeishauptError(f"HTTP-Status {response.status}")
                     raw = await response.read()
+            except aiohttp.ClientConnectorDNSError as err:
+                raise WeishauptNameError(f"Name {self._host} ist nicht auflösbar") from err
             except (aiohttp.ClientError, TimeoutError, ValueError) as err:
                 raise WeishauptError(f"Keine Verbindung: {err!r}") from err
             finally:

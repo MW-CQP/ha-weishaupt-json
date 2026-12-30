@@ -8,6 +8,9 @@
           "host": "System device address",
           "username": "Username",
           "password": "Password"
+        },
+        "data_description": {
+          "host": "Preferably the IP address. A name such as wem-sg only works if Home Assistant can resolve it, often only in full as wem-sg.fritz.box."
         }
       },
       "reconfigure": {
@@ -17,12 +20,16 @@
           "host": "System device address",
           "username": "Username",
           "password": "Password"
+        },
+        "data_description": {
+          "host": "Preferably the IP address. A name such as wem-sg only works if Home Assistant can resolve it, often only in full as wem-sg.fritz.box."
         }
       }
     },
     "error": {
       "invalid_auth": "Wrong username or password",
-      "cannot_connect": "The system device does not answer. Is the JSON interface enabled, the WEM portal disabled and WEM-Diag closed?"
+      "cannot_connect": "The system device does not answer. Is the JSON interface enabled, the WEM portal disabled and WEM-Diag closed?",
+      "unknown_host": "Home Assistant cannot resolve this name. Enter the IP address or the full name, e.g. wem-sg.fritz.box."
     },
     "abort": {
       "already_configured": "This heating is already configured",
