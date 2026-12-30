@@ -16,8 +16,7 @@ async def async_setup_entry(
 ) -> None:
     async_add_entities(
         WeishauptSelect(entry, coordinator, point)
-        for coordinator, point in answered_points(entry)
-        if point.write and point.variable.values
+        for coordinator, point in answered_points(entry, "select")
     )
 
 
@@ -28,7 +27,7 @@ class WeishauptSelect(WeishauptEntity, SelectEntity):
 
     def __init__(self, entry, coordinator, point) -> None:
         super().__init__(entry, coordinator, point)
-        self._attr_options = list(dict.fromkeys(t for t in point.variable.values.values() if t))
+        self._attr_options = [text for text in self.variable.values.values() if text]
 
     @property
     def current_option(self) -> str | None:

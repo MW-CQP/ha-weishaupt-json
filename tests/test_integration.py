@@ -136,3 +136,64 @@ async def test_config_flow(hass, heating):
     assert result["reason"] == "reconfigure_successful"
     assert entry.data["password"] == "neu"
     await hass.async_block_till_done()
+
+
+async def _set(hass, domain, service, name, **data):
+    entity = {"entity_id": entity_id(hass, name)}
+    await hass.services.async_call(domain, service, entity | data, blocking=True)
+    return hass.states.get(entity["entity_id"]).state
+
+
+async def test_party_and_vacation(hass, entry, heating):
+    assert hass.states.get(entity_id(hass, "MOD_HC_party_endtime_02")).state == "22:30:00"
+    assert await _set(hass, "time", "set_value", "MOD_HC_party_endtime_02", time="23:30") == "23:30:00"
+    # Die Minute stimmt schon und wird nicht geschrieben.
+    assert heating.writes == ["030200258802000117"]
+    with pytest.raises(HomeAssistantError):
+        await _set(hass, "time", "set_value", "MOD_HC_party_endtime_02", time="23:20")
+    heating.writes.clear()
+    assert await _set(
+        hass, "select", "select_option", "MOD_HC_party_temp_index_02", option="Normal"
+    ) == "Normal"
+    assert await _set(
+        hass, "date", "set_value", "MOD_HC_Vacation_Date_End_02", date="2027-02-08"
+    ) == "2027-02-08"
+    assert heating.writes == [
+        "030200258902000102", "03020025850200011b", "030200258503000102", "030200258504000108",
+    ]
+
+
+async def test_time_program(hass, entry, heating):
+    await hass.async_block_till_done(wait_background_tasks=True)
+    old = "00:00 Absenk, 05:30 Komfort, 23:00 Absenk"
+    monday, sunday = (f"MOD_HC_RoomTimeProgramm_3_03_{day}" for day in (0, 6))
+    assert hass.states.get(entity_id(hass, sunday)).state == old
+    assert await _set(hass, "text", "set_value", sunday, value=old) == old
+    assert heating.writes == []
+    new = "00:00 Absenk, 06:15 Komfort, 23:00 Absenk"
+    assert await _set(hass, "text", "set_value", sunday, value="06:15 Komfort, 23:00 Absenk") == new
+    # Nur die Tagesgruppe und der geänderte Schaltpunkt
+    assert heating.writes == ["03020025516300040000" + "0002", "0302002551650004" + "31883177"]
+    assert hass.states.get(entity_id(hass, monday)).state == old
+    with pytest.raises(HomeAssistantError):
+        await _set(hass, "text", "set_value", sunday, value="06:20 Komfort")
+    del heating.registers["0200255110"]
+    heating.writes.clear()
+    with pytest.raises(HomeAssistantError):
+        await _set(hass, "text", "set_value", sunday, value=old)
+    assert heating.writes == []
+
+
+async def test_errors(hass, entry):
+    await hass.async_block_till_done(wait_background_tasks=True)
+    state = hass.states.get(entity_id(hass, "Elster_History_1a_03"))
+    assert state.state == "2026-12-10 21:05 W22 Flammenausfall im Betrieb"
+    (error,) = state.attributes["fehler"]
+    assert (error["art"], error["modul"]) == ("Warnung", "07/00")
+    assert list(error["umgebung"].values()) == [
+        10, 0, 6, 20.0, 6, 32.0, 47.0, 46.0, 41.0, 42.0, 55.0, 495, 8222, 142, None, 0.0,
+    ]
+    state = hass.states.get(entity_id(hass, "Statistic_Error_16"))
+    assert state.state == "225"
+    counts = {k: v for k, v in state.attributes.items() if k[0] in "WF"}
+    assert counts == {"W22 Flammenausfall im Betrieb": 213, "F21 Keine Flamme": 12}

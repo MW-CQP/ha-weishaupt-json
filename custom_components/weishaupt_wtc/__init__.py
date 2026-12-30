@@ -10,15 +10,24 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .client import WeishauptAuthError, WeishauptClient, WeishauptError
 from .coordinator import (
+    HOUR,
     WeishauptConfigEntry,
     WeishauptCoordinator,
     async_read_plant,
+    hourly_points,
     load_selection,
     select_points,
 )
 from .entity import device_info
 
-PLATFORMS = [Platform.NUMBER, Platform.SELECT, Platform.SENSOR]
+PLATFORMS = [
+    Platform.DATE,
+    Platform.NUMBER,
+    Platform.SELECT,
+    Platform.SENSOR,
+    Platform.TEXT,
+    Platform.TIME,
+]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: WeishauptConfigEntry) -> bool:
@@ -37,13 +46,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: WeishauptConfigEntry) ->
         raise ConfigEntryError(str(err)) from err
     except WeishauptError as err:
         raise ConfigEntryNotReady(str(err)) from err
-    except (ValueError, KeyError) as err:
+    except (ValueError, KeyError, TypeError, AttributeError) as err:
         raise ConfigEntryError(f"auswahl.json ist fehlerhaft: {err!r}") from err
 
     for seconds, chosen in points.items():
         coordinator = WeishauptCoordinator(hass, entry, client, seconds, chosen)
         await coordinator.async_config_entry_first_refresh()
         plant.coordinators.append(coordinator)
+
+    plant.hourly = WeishauptCoordinator(hass, entry, client, HOUR, hourly_points(plant))
 
     # Auch Geräte ohne Beschreibung sollen sichtbar sein.
     registry = dr.async_get(hass)
@@ -52,6 +63,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: WeishauptConfigEntry) ->
 
     entry.runtime_data = plant
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Das dauert über eine Minute und soll den Start nicht aufhalten.
+    entry.async_create_background_task(hass, plant.hourly.async_refresh(), "Stundenwerte lesen")
     return True
 
 

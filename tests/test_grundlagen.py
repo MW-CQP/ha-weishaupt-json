@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from custom_components.weishaupt_wtc import geraet
+from custom_components.weishaupt_wtc import fehler, geraet, zeitprogramm
 from custom_components.weishaupt_wtc.bus import BusDevice, async_scan
 from custom_components.weishaupt_wtc.client import (
     Address,
@@ -13,6 +13,7 @@ from custom_components.weishaupt_wtc.client import (
     WeishauptClient,
     WeishauptError,
 )
+from conftest import EXTRA, MARKER, WEEK
 import vdf_zu_json
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -81,7 +82,8 @@ def test_convert():
     assert (outside.name, outside.unit) == ("HK Außentemperatur", "°C")
     assert system["MOD_SM_Systemerror_U16_03"].address.size == 8
     assert "MOD_GW_XMPP_Random_Code_00" not in system
-    assert [v.var for v in system.values() if v.writable] == [
+    extra = {v["var"] for v in EXTRA[428]}
+    assert [v.var for v in system.values() if v.writable and v.var not in extra] == [
         "MOD_HC_heat_slope_02", "MOD_HC_Prog_Switch_User_02", "MOD_HC_Heatcircuit_variant_02",
     ]
     assert not any(v.writable for v in burner.values())
@@ -112,6 +114,49 @@ def test_merge(tmp_path):
     assert load(250) == {"A": "H5", "B": "x"}
     # Zwischen zwei bekannten Ständen gibt es trotzdem keine Beschreibung.
     assert load(230) is None
+
+
+def test_duplicate_texts(tmp_path):
+    entry = {"var": "A", "index": 1, "sub": 0, "cadr": 0, "type": "uint", "size": 1,
+             "values": {"2": "Tage", "3": "Tage", "4": "nie", "5": "", "6": ""}, "setting": True}
+    (tmp_path / "428.json").write_text(json.dumps(vdf_zu_json.merge({220: [entry]})), encoding="utf-8")
+    variable = variables(SG)["A"]
+    assert list(variable.values.values()) == ["Tage (2)", "Tage (3)", "nie", "", ""]
+    assert variable.encode("Tage (3)") == b"\x03"
+
+
+LEVELS = {"Absenk": 1, "Normal": 2, "Komfort": 3}
+
+
+def test_time_program():
+    week = [value for day in WEEK for value in day]
+    text = "00:00 Absenk, 05:30 Komfort, 23:00 Absenk"
+    assert zeitprogramm.format_day(week, 6, LEVELS) == text
+    assert zeitprogramm.change(week, *zeitprogramm.parse(text, 6, LEVELS)) == week
+    days, points = zeitprogramm.parse("sa-So: 7:15 komfort, 22:00 Normal", 0, LEVELS)
+    assert (list(days), points) == ([5, 6], [(0, 2), (435, 3), (1320, 2)])
+    new = zeitprogramm.change(week, days, points)
+    assert new[::16] == [1, 1, 1, 1, 1, 2, 2]
+    assert new[:80] == week[:80]
+    assert new[80:85] == [2, MARKER | 0x2000, MARKER | 0x31B3, MARKER | 0x2528, 0]
+    with pytest.raises(ValueError):
+        zeitprogramm.change([9, *week[1:]], days, points)
+
+
+@pytest.mark.parametrize("text", [
+    "", "05:30", "05:30 Frost", "05:20 Komfort", "24:00 Komfort", "23:00 Absenk, 05:30 Komfort",
+    "So-Mo: 05:30 Komfort", ", ".join(f"{h:02d}:15 Normal" for h in range(15)),
+])
+def test_time_program_rejects(text):
+    with pytest.raises(ValueError):
+        zeitprogramm.parse(text, 0, LEVELS)
+
+
+def test_error_name():
+    names = {0x16: "W22", 0x95: "F21"}
+    assert fehler.error_name(7, 2, 22, names) == "W22"
+    assert fehler.error_name(7, 1, 21, names) == "F21"
+    assert fehler.error_name(3, 2, 22, names) == "Code 22"
 
 
 def test_decode():

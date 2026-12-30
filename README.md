@@ -23,12 +23,13 @@ In der Heizung muss die JSON-Schnittstelle ein- und das WEM-Portal ausgeschaltet
 
 ## Werte auswählen
 
-Alles steht in `custom_components/weishaupt_wtc/auswahl.json`. Namen sind VDF-Variablen, `*` steht für beliebige Zeichen. Nach einer Änderung die Integration neu laden.
+Alles steht in `custom_components/weishaupt_wtc/auswahl.json`. Namen sind VDF-Variablen. Bei `lesen`, `optionen` und `ausblenden` steht `*` für beliebige Zeichen. Nach einer Änderung die Integration neu laden.
 
 | Abschnitt | Bedeutung |
 |---|---|
 | `lesen` | Abfrageintervall in Sekunden (mindestens 10) und die Werte dazu |
-| `schreiben` | Werte, die als Zahl oder Auswahl einstellbar sind. Anfangs leer |
+| `schreiben` | Einstellbare Werte. `min`, `max` und `schritt` engen die Grenzen der VDF ein, `texte` benennt Codes, `art` ist `uhrzeit` oder `datum`. `{}` übernimmt alles aus der VDF |
+| `namen` | Eigene Bezeichnungen |
 | `optionen` | Variablen, die die Ausstattung beschreiben |
 | `ausblenden` | Welche Werte bei welcher Option wegfallen |
 
@@ -39,7 +40,23 @@ Welche Werte es an der eigenen Anlage gibt, zeigt die Diagnosedatei: Integration
 - Die VDF sagt nicht, ob ein Wert schreibbar ist. `vermutlich_schreibbar` heißt: WEM-Diag zeigt ihn in einem Einstellungsreiter.
 - Der Feuerungsautomat (Codes 334 und 335) wird nie beschrieben, auch wenn eine seiner Variablen in `schreiben` steht.
 - Unveränderte Werte werden nicht gesendet, denn der Speicher verträgt nur begrenzt viele Schreibvorgänge. Keine Automation laufend nachregeln lassen.
-- Zeitprogramme lassen sich noch nicht bedienen.
+- Party und Urlaub: zuerst Niveau und Zeiten einstellen, danach einschalten. Uhrzeiten gehen nur in Viertelstunden.
+
+## Zeitprogramme
+
+Jedes Zeitprogramm hat ein Textfeld je Wochentag, zum Beispiel `00:00 Absenk, 05:30 Komfort, 23:00 Absenk`.
+
+- Niveaus: Absenk, Normal und Komfort (Heizung), Absenk und Normal (Warmwasser), Aus und Ein (Zirkulation).
+- Nur Viertelstunden, nach Uhrzeit geordnet, höchstens 15 Schaltpunkte. Fehlt 00:00, gilt dort das letzte Niveau des Tages.
+- Mehrere Tage auf einmal: `Mo-Fr: 05:30 Komfort, 23:00 Absenk` in ein beliebiges Feld desselben Programms eingeben.
+- Vor dem Schreiben wird das Programm frisch gelesen, danach werden die geänderten Werte zurückgelesen.
+
+## Fehler
+
+- **Fehlerliste:** Der Zustand ist der neueste Eintrag, das Attribut `fehler` enthält alle, beim Feuerungsautomaten samt Umgebungsdaten.
+- **Fehlerstatistik:** Der Zustand ist die Summe, die Attribute zeigen, welcher Fehler wie oft aufgetreten ist.
+
+Zeitprogramme, Fehlerlisten und Fehlerstatistik werden stündlich gelesen, zum ersten Mal gleich nach dem Start. Bis dahin sind sie etwa ein bis drei Minuten nicht verfügbar.
 
 ## Tests
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
 import json
@@ -28,6 +29,7 @@ class Variable:
     factor: float = 1
     minimum: float | None = None
     maximum: float | None = None
+    step: float | None = None
     unit: str | None = None
     mask: int | None = None
     pos: int = 0
@@ -66,7 +68,7 @@ class Variable:
 
     def encode(self, value: float | str) -> bytes:
         """Messwert oder Klartext -> Rohdaten zum Schreiben."""
-        if isinstance(value, str):
+        if self.values:
             raw = next(raw for raw, text in self.values.items() if text == value)
         else:
             if not self.minimum <= value <= self.maximum:
@@ -109,6 +111,9 @@ def load_description(device: BusDevice) -> list[Variable] | None:
         is_text = v["type"] == "str"
         mask = v.get("mask")
         values = {int(raw): text for raw, text in v.get("values", {}).items()}
+        # Gleiche Texte unterscheiden, sonst wäre beim Schreiben unklar, welcher Code gemeint ist.
+        count = Counter(values.values())
+        values = {r: f"{t} ({r})" if t and count[t] > 1 else t for r, t in values.items()}
         if not values and mask and mask.bit_count() == 1:
             values = {0: "Aus", 1: "Ein"}
         result.append(

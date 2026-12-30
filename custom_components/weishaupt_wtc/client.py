@@ -114,12 +114,16 @@ class WeishauptClient:
         result: dict[Address, bytes | str] = {}
         for start in range(0, len(addresses), FRAMES_PER_REQUEST):
             batch = addresses[start : start + FRAMES_PER_REQUEST]
-            answers = await self._exchange(
-                [
-                    f"{CMD_READ_TEXT if a.text else CMD_READ:02x}{a.hex}{a.size:04x}00"
-                    for a in batch
-                ]
-            )
+            frames = [
+                f"{CMD_READ_TEXT if a.text else CMD_READ:02x}{a.hex}{a.size:04x}00" for a in batch
+            ]
+            try:
+                answers = await self._exchange(frames)
+            except (WeishauptAuthError, WeishauptNameError):
+                raise
+            except WeishauptError:
+                # Der Webserver lässt gelegentlich eine Anfrage fallen.
+                answers = await self._exchange(frames)
             for address in batch:
                 value = _parse_answer(address, answers.get(address.hex, ""))
                 if value is not None:

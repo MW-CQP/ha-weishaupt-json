@@ -16,23 +16,22 @@ async def async_setup_entry(
 ) -> None:
     async_add_entities(
         WeishauptNumber(entry, coordinator, point)
-        for coordinator, point in answered_points(entry)
-        if point.write and not point.variable.values
+        for coordinator, point in answered_points(entry, "number")
     )
 
 
 class WeishauptNumber(WeishauptEntity, NumberEntity):
-    """Eine einstellbare Zahl mit den Grenzen aus der VDF."""
+    """Eine einstellbare Zahl mit den Grenzen aus auswahl.json oder der VDF."""
 
     _attr_entity_category = EntityCategory.CONFIG
     _attr_mode = NumberMode.BOX
 
     def __init__(self, entry, coordinator, point) -> None:
         super().__init__(entry, coordinator, point)
-        self._attr_native_min_value = point.variable.minimum
-        self._attr_native_max_value = point.variable.maximum
-        self._attr_native_step = point.variable.factor
-        self._attr_native_unit_of_measurement = point.variable.unit
+        self._attr_native_min_value = self.variable.minimum
+        self._attr_native_max_value = self.variable.maximum
+        self._attr_native_step = self.variable.step or self.variable.factor
+        self._attr_native_unit_of_measurement = self.variable.unit
 
     @property
     def native_value(self) -> float | None:

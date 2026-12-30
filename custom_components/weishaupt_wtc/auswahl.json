@@ -1,5 +1,5 @@
 {
-  "hinweis": "Hier steht, was die Integration liest und schreibt. Namen sind VDF-Variablen, * steht für beliebige Zeichen. Nach einer Änderung die Integration neu laden.",
+  "hinweis": "Hier steht, was die Integration liest und schreibt. Namen sind VDF-Variablen, * steht bei lesen, optionen und ausblenden für beliebige Zeichen. Nach einer Änderung die Integration neu laden.",
 
   "lesen": {
     "30": [
@@ -14,25 +14,74 @@
       "Hs_Capacity_Rel_00",
       "Hs_Act_Operation_Mode_00",
       "We_Monitor_Status_00",
+      "Burner_Operation_Phase_00",
       "Module_1_U*_0C"
     ],
     "60": [
       "MOD_HC_Temperature_Array_01",
-      "MOD_HC_Temp_Room_CTRL_02",
       "MOD_HC_ACT_Temp_Room_DES_02",
       "MOD_HC_ACT_Temp_Flow_DES_02",
-      "MOD_HC_Temp_Flow_CTRL_02",
+      "MOD_HC_act_fct_status_03",
       "MOD_HC_act_fct_status_04",
       "MOD_DHW_Temperature_DHW_02",
-      "MOD_DHW_Temp_Circulation_02",
+      "MOD_DHW_ACTUAL_SETPOINT_DHW_02",
       "MOD_DHW_DHW_ACTUAL_STATUS_02",
-      "DEV_Temperature_BT_02",
-      "DEV_Room_Temperature_00",
-      "DEV_Relative_Room_Humity_00"
+      "Setpoint_Boiler_Pump_02"
+    ],
+    "600": [
+      "DEV_Stat_Hs_Qntyheat_Hc_1A",
+      "DEV_Stat_Hs_Qntyheat_Hc_26",
+      "DEV_Stat_Hs_Qntyheat_Hc_32",
+      "DEV_Stat_Hs_Qntyheat_Dhw_1A",
+      "DEV_Stat_Hs_Qntyheat_Dhw_26",
+      "DEV_Stat_Hs_Qntyheat_Dhw_32",
+      "Eea_N_Burner_On_00",
+      "Eea_H_Burner_On_00"
     ]
   },
 
-  "schreiben": [],
+  "schreiben": {
+    "MOD_HC_Prog_Switch_User_02": {},
+    "MOD_HC_heat_slope_02": {"min": 8, "max": 20, "schritt": 0.5},
+    "MOD_HC_heat_slope_parallel_shift_02": {"min": 0, "max": 15, "schritt": 0.5},
+    "MOD_HC_Room_DES_level_3_02": {"min": 15, "max": 26, "schritt": 0.5},
+    "MOD_HC_Room_DES_level_2_02": {"min": 15, "max": 26, "schritt": 0.5},
+    "MOD_HC_Room_DES_level_1_02": {"min": 5, "max": 21, "schritt": 0.5},
+    "MOD_HC_Heating_Limit_Outside_02": {"min": 10, "max": 25, "schritt": 0.5},
+    "MOD_DHW_DHW_setpoint_standard_02": {"min": 50, "max": 60, "schritt": 1},
+    "MOD_DHW_DHW_setpoint_reduced_02": {"min": 8, "max": 60, "schritt": 1},
+    "MOD_DHW_Status_1x_DHW_02": {},
+    "MOD_HC_party_modus_active_02": {},
+    "MOD_HC_party_temp_index_02": {"texte": {"0": "Frost", "1": "Absenk", "2": "Normal", "3": "Komfort"}},
+    "MOD_HC_party_starttime_02": {"art": "uhrzeit"},
+    "MOD_HC_party_endtime_02": {"art": "uhrzeit"},
+    "MOD_HC_Vacation_modus_active_02": {},
+    "MOD_HC_Vacation_Temp_Index_02": {"texte": {"0": "Frost", "1": "Absenk"}},
+    "MOD_HC_Vacation_Date_Start_02": {"art": "datum"},
+    "MOD_HC_Vacation_Date_End_02": {"art": "datum"}
+  },
+
+  "namen": {
+    "MOD_HC_Prog_Switch_User_02": "Betriebsart Heizkreis",
+    "MOD_HC_heat_slope_parallel_shift_02": "Heizkurve Parallelverschiebung",
+    "MOD_DHW_DHW_setpoint_standard_02": "Warmwasser Normal",
+    "MOD_DHW_DHW_setpoint_reduced_02": "Warmwasser Absenk",
+    "MOD_DHW_Status_1x_DHW_02": "Warmwasser-Push",
+    "MOD_HC_party_modus_active_02": "Party/Heizpause",
+    "MOD_HC_party_temp_index_02": "Party/Heizpause Niveau",
+    "MOD_HC_party_starttime_02": "Party/Heizpause Beginn",
+    "MOD_HC_party_endtime_02": "Party/Heizpause Ende",
+    "MOD_HC_Vacation_modus_active_02": "Urlaub",
+    "MOD_HC_Vacation_Temp_Index_02": "Urlaub Niveau",
+    "MOD_HC_Vacation_Date_Start_02": "Urlaub Beginn",
+    "MOD_HC_Vacation_Date_End_02": "Urlaub Ende",
+    "DEV_Stat_Hs_Qntyheat_Hc_1A": "Wärmemenge Heizung gestern",
+    "DEV_Stat_Hs_Qntyheat_Hc_26": "Wärmemenge Heizung Monat",
+    "DEV_Stat_Hs_Qntyheat_Hc_32": "Wärmemenge Heizung Jahr",
+    "DEV_Stat_Hs_Qntyheat_Dhw_1A": "Wärmemenge Warmwasser gestern",
+    "DEV_Stat_Hs_Qntyheat_Dhw_26": "Wärmemenge Warmwasser Monat",
+    "DEV_Stat_Hs_Qntyheat_Dhw_32": "Wärmemenge Warmwasser Jahr"
+  },
 
   "optionen": [
     "MOD_SM_Hyd_Crit_*",
@@ -50,11 +99,11 @@
   ],
 
   "ausblenden": [
-    { "option": "MOD_HC_Heatcircuit_variant_02", "wenn": [0], "variablen": ["MOD_HC_ACT_*", "MOD_HC_Temp_Room_*", "MOD_HC_Temp_Flow_*", "MOD_HC_act_fct_*", "MOD_HC_party_*", "MOD_HC_Vacation_*"] },
-    { "option": "MOD_DHW_Circ_Pump_Run_Variant_02", "wenn": [0], "variablen": ["MOD_DHW_*Circ*", "MOD_DHW_*Zirk*"] },
-    { "option": "MOD_SM_Hyd_Crit_Sol_00", "wenn": [0], "variablen": ["MOD_SM_Sol_*"] },
-    { "option": "Oem_Boiler_Type_00", "wenn": [0, 1, 2, 3, 4], "variablen": ["*Dhw_Combi_*"] },
-    { "option": "Option_Vpt2_00", "wenn": [0], "variablen": ["Vpt2_*"] },
-    { "option": "Option_Gdw_00", "wenn": [0], "variablen": ["GDW_Status_02"] }
+    {"option": "MOD_HC_Heatcircuit_variant_02", "wenn": [0], "variablen": ["MOD_HC_ACT_*", "MOD_HC_Temp_Room_*", "MOD_HC_Temp_Flow_*", "MOD_HC_act_fct_*", "MOD_HC_party_*", "MOD_HC_Vacation_*", "MOD_HC_RoomTimeProgramm_*"]},
+    {"option": "MOD_DHW_Circ_Pump_Run_Variant_02", "wenn": [0], "variablen": ["MOD_DHW_*Circ*", "MOD_DHW_*Zirk*"]},
+    {"option": "MOD_SM_Hyd_Crit_Sol_00", "wenn": [0], "variablen": ["MOD_SM_Sol_*"]},
+    {"option": "Oem_Boiler_Type_00", "wenn": [0, 1, 2, 3, 4], "variablen": ["*Dhw_Combi_*"]},
+    {"option": "Option_Vpt2_00", "wenn": [0], "variablen": ["Vpt2_*"]},
+    {"option": "Option_Gdw_00", "wenn": [0], "variablen": ["GDW_Status_02"]}
   ]
 }

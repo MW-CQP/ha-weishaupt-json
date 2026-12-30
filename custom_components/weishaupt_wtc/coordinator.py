@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import asyncio
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 import json
 import logging
@@ -14,6 +15,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .bus import BusDevice, async_scan
 from .client import Address, WeishauptClient, WeishauptError
 from .const import DOMAIN
+from .fehler import HISTORIES, STATISTIC
 from .geraet import (
     SELECTION_FILE,
     Variable,
@@ -22,8 +24,14 @@ from .geraet import (
     matches,
     option_variables,
 )
+from .zeitprogramm import PROGRAMS, SUBS
 
 _LOGGER = logging.getLogger(__name__)
+
+WRITE_INTERVAL = 60
+HOUR = 3600
+# Art -> Zahl der aufeinanderfolgenden Register (Stunde, Minute bzw. Jahr, Monat, Tag)
+PARTS = {"uhrzeit": 2, "datum": 3}
 
 type WeishauptConfigEntry = ConfigEntry[Plant]
 
@@ -45,15 +53,19 @@ class Plant:
     client: WeishauptClient
     devices: list[PlantDevice]
     coordinators: list[WeishauptCoordinator] = field(default_factory=list)
+    hourly: WeishauptCoordinator | None = None
 
 
 @dataclass
 class Point:
-    """Ein ausgewählter Wert eines Geräts."""
+    """Ein ausgewählter Wert eines Geräts, meist aus einer Variablen.
+
+    kind: sensor, number, select, uhrzeit, datum, programm, fehler oder statistik.
+    """
 
     device: PlantDevice
-    variable: Variable
-    write: bool
+    variables: list[Variable]
+    kind: str
 
 
 async def async_read_plant(client: WeishauptClient, hass: HomeAssistant, selection: dict) -> Plant:
@@ -91,20 +103,67 @@ def load_selection() -> dict:
 def select_points(plant: Plant, selection: dict) -> dict[int, list[Point]]:
     """Ordnet jedem Abfrageintervall seine Werte zu. Der erste Treffer gewinnt."""
     intervals = sorted((max(10, int(s)), patterns) for s, patterns in selection["lesen"].items())
-    slowest = intervals[-1][0] if intervals else 60
     result: dict[int, list[Point]] = {}
     for device in plant.devices:
+        by_name = {v.var: v for v in device.variables}
         for variable in device.variables:
-            write = matches(variable.var, selection["schreiben"])
-            if write and not variable.writable:
-                _LOGGER.warning("%s ist nicht schreibbar und wird nur gelesen", variable.var)
-                write = False
             seconds = next((s for s, p in intervals if matches(variable.var, p)), None)
-            if seconds is None and matches(variable.var, selection["schreiben"]):
-                seconds = slowest
+            settings = selection["schreiben"].get(variable.var)
+            if settings is not None:
+                point = _writable_point(device, variable, settings, by_name)
+                seconds = seconds or WRITE_INTERVAL
+            else:
+                point = Point(device, [variable], "sensor")
             if seconds is not None:
-                result.setdefault(seconds, []).append(Point(device, variable, write))
+                name = selection["namen"].get(variable.var, variable.name)
+                point.variables[0] = replace(point.variables[0], name=name)
+                result.setdefault(seconds, []).append(point)
     return result
+
+
+def _writable_point(
+    device: PlantDevice, variable: Variable, settings: dict, by_name: dict[str, Variable]
+) -> Point:
+    """Wendet die Einstellungen aus "schreiben" an. Ist es nicht schreibbar, wird nur gelesen."""
+    if "min" in settings:
+        variable = replace(
+            variable,
+            # Die eigenen Grenzen dürfen die der VDF nur einengen.
+            minimum=max(settings["min"], variable.minimum),
+            maximum=min(settings["max"], variable.maximum),
+            step=settings["schritt"],
+        )
+    if "texte" in settings:
+        variable = replace(variable, values={int(r): t for r, t in settings["texte"].items()})
+    kind = settings.get("art") or ("select" if variable.values else "number")
+    prefix, sub = variable.var[:-2], int(variable.var[-2:], 16)
+    parts = [variable]
+    parts += [by_name.get(f"{prefix}{sub + i:02X}") for i in range(1, PARTS.get(kind, 1))]
+    if not all(v and v.writable for v in parts):
+        _LOGGER.warning("%s ist nicht schreibbar und wird nur gelesen", variable.var)
+        return Point(device, [variable], "sensor")
+    return Point(device, parts, kind)
+
+
+def hourly_points(plant: Plant) -> list[Point]:
+    """Zeitprogramme, Fehlerlisten und Fehlerstatistik: viele Register, die sich selten ändern."""
+    points = []
+    for device in plant.devices:
+        by_name = {v.var: v for v in device.variables}
+        for prefix in PROGRAMS:
+            week = [by_name.get(f"{prefix}_{sub:02X}") for sub in SUBS]
+            if all(week):
+                points.append(Point(device, week, "programm"))
+        for head, blocks in HISTORIES.items():
+            history = [
+                v for v in device.variables
+                if v.var.startswith((head, *blocks)) and v.address.sub >= 3
+            ]
+            if history:
+                points.append(Point(device, history, "fehler"))
+        if counters := [v for v in device.variables if v.var.startswith(STATISTIC) and v.group]:
+            points.append(Point(device, counters, "statistik"))
+    return points
 
 
 class WeishauptCoordinator(DataUpdateCoordinator[dict[Address, bytes | str]]):
@@ -127,8 +186,10 @@ class WeishauptCoordinator(DataUpdateCoordinator[dict[Address, bytes | str]]):
         )
         self.client = client
         self.points = points
+        self.data = {}
+        self.write_lock = asyncio.Lock()
         # Mehrere Variablen können sich ein Register teilen.
-        self._addresses = list(dict.fromkeys(p.variable.address for p in points))
+        self._addresses = list(dict.fromkeys(v.address for p in points for v in p.variables))
 
     async def _async_update_data(self) -> dict[Address, bytes | str]:
         try:

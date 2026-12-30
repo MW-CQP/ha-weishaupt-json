@@ -12,6 +12,46 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
 from custom_components.weishaupt_wtc import coordinator, geraet  # noqa: E402
 import vdf_zu_json  # noqa: E402
 
+MARKER = 0x31880000
+WEEK = [[1, MARKER | 0x1000, MARKER | 0x314A, MARKER | 0x1564] + [0] * 12] * 7
+# Echter Eintrag vom 10.12.2026, verglichen mit der Anzeige in WEM-Diag
+ERROR = "0700 0002 1a0c 0a04 1505 0016".split()
+ENVIRONMENT = ("000a 0000 0006 07d0 0006 0c80 01d6 01cc 019a 01a4 0226 01ef 201e 008e 8000 0000").split()
+
+
+def _variable(var, ox, cadr, size, **extra) -> dict:
+    return {"var": var, "index": ox + cadr, "sub": int(var[-2:], 16), "cadr": cadr,
+            "type": "uint", "size": size} | extra
+
+
+def _block(prefix, ox, cadr, subs, size) -> list[dict]:
+    return [_variable(f"{prefix}{sub:02X}", ox, cadr, size) for sub in subs]
+
+
+def _setting(name, ox, maximum) -> dict:
+    return _variable(name, ox, 0x400, 1, min=0, max=maximum, group="PARAS2", setting=True)
+
+
+EXTRA = {
+    428: [
+        *_block("MOD_HC_RoomTimeProgramm_3_", 0x2551, 0x400, range(3, 115), 4),
+        _setting("MOD_HC_party_endtime_02", 0x2588, 23),
+        _setting("MOD_HC_party_endtime_03", 0x2588, 59),
+        _setting("MOD_HC_party_temp_index_02", 0x2589, 3),
+        _setting("MOD_HC_Vacation_Date_End_02", 0x2585, 99),
+        _setting("MOD_HC_Vacation_Date_End_03", 0x2585, 12),
+        _setting("MOD_HC_Vacation_Date_End_04", 0x2585, 31),
+    ],
+    334: [
+        *_block("Elster_History_1a_", 0x29E0, 0x100, range(3, 99), 2),
+        *_block("Elster_History_2a_", 0x29E1, 0x100, range(3, 243), 2),
+        *_block("Elster_History_2b_", 0x29E2, 0x100, range(3, 19), 2),
+        _variable("Statistic_Error_16", 0x2700, 0, 2, name="W22 Flammenausfall im Betrieb", group="STAT"),
+        _variable("Statistic_Error_95", 0x2700, 0, 2, name="F21 Keine Flamme", group="STAT"),
+        _variable("Statistic_Error_9C", 0x2700, 0, 2, name="F28 Fühler", group="STAT"),
+    ],
+}
+
 TEXTS = {"txt_aussen": "Außentemperatur"}
 
 
@@ -47,7 +87,17 @@ class FakeHeating:
             "0700254000": "03e8",
             "0901262002": "8000",
             "0901266302": "80",
+            "0200258802": "16", "0200258803": "1e", "0200258902": "03",
+            "0200258502": "0e", "0200258503": "01", "0200258504": "01",
+            "0700270016": "00d5", "0700270095": "000c", "070027009c": "0000",
         }
+        values = [value for day in WEEK for value in day]
+        self.registers |= {f"02002551{i:02x}": f"{v:08x}" for i, v in enumerate(values, 3)}
+        self.registers |= {f"090129e0{i:02x}": "0000" for i in range(3, 99)}
+        self.registers |= {f"090129e1{i:02x}": "0000" for i in range(3, 243)}
+        self.registers |= {f"090129e2{i:02x}": "0000" for i in range(3, 19)}
+        self.registers |= {f"090129e0{0x3F + i:02x}": v for i, v in enumerate(ERROR)}
+        self.registers |= {f"090129e1{0xA3 + i:02x}": v for i, v in enumerate(ENVIRONMENT)}
         self.texts = {
             "0900100a00": "428.220.000",
             "0900100800": "Systemgeraet",
@@ -126,18 +176,20 @@ def _descriptions(tmp_path, monkeypatch):
     for vdf in Path(__file__).parent.glob("*.VDF"):
         code, release = vdf_zu_json.identify(vdf)
         variables, _ = vdf_zu_json.convert(vdf, TEXTS)
-        merged = vdf_zu_json.merge({release: variables})
+        merged = vdf_zu_json.merge({release: variables + EXTRA[code]})
         (tmp_path / f"{code}.json").write_text(json.dumps(merged), encoding="utf-8")
     monkeypatch.setattr(geraet, "DIRECTORY", tmp_path)
     monkeypatch.setattr("custom_components.weishaupt_wtc.client.REQUEST_GAP", 0)
+    monkeypatch.setattr("custom_components.weishaupt_wtc.text.READBACK_DELAY", 0)
+    monkeypatch.setattr("custom_components.weishaupt_wtc.time.INPUT_SETTLE", 0)
 
 
 @pytest.fixture
 def selection(tmp_path, monkeypatch) -> dict:
     """Auswahl für die Tests: mitgelieferte Regeln, eigene Lese- und Schreibwerte."""
     data = json.loads(geraet.SELECTION_FILE.read_text(encoding="utf-8"))
-    data["lesen"] = {"30": ["*_Temperature_*", "Hs_Operation*", "MOD_SM_Sol_*", "GDW*"], "300": ["*"]}
-    data["schreiben"] = ["MOD_HC_heat_slope_02", "MOD_HC_Prog_Switch_User_02", "Hs_Max_00"]
+    data["lesen"] = {"30": ["*_Temperature_*", "Hs_Operation*", "MOD_SM_Sol_*", "GDW*"], "300": ["[!ES]*"]}
+    data["schreiben"]["Hs_Max_00"] = {}
     path = tmp_path / "auswahl.json"
     path.write_text(json.dumps(data), encoding="utf-8")
     monkeypatch.setattr(coordinator, "SELECTION_FILE", path)
