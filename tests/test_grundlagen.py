@@ -13,6 +13,7 @@ from custom_components.weishaupt_wtc.client import (
     WeishauptClient,
     WeishauptError,
 )
+import vdf_zu_json
 
 ROOT = Path(__file__).resolve().parent.parent
 SG = BusDevice(1, {0: (9, 0), 0x50: (10, 0), 0x100: (1, 0), 0x400: (2, 0), 0x500: (3, 0),
@@ -87,6 +88,32 @@ def test_convert():
     assert geraet.load_description(BusDevice(1, {}, "", "428.219.000")) is None
 
 
+def test_merge(tmp_path):
+    def entry(name, text):
+        return {"var": name, "index": 1, "sub": 0, "cadr": 0, "type": "uint", "size": 1,
+                "values": {"5": text}}
+
+    merged = vdf_zu_json.merge({
+        245: [entry("A", "H5")], 210: [entry("A", "W1"), entry("B", "x")],
+        220: [entry("A", "W1")], 250: [entry("A", "H5"), entry("B", "x")],
+    })
+    assert merged["releases"] == [210, 220, 245, 250]
+    assert [v["releases"] for v in merged["variables"]] == [
+        [[210, 220]], [[210, 210], [250, 250]], [[245, 250]],
+    ]
+    (tmp_path / "428.json").write_text(json.dumps(merged), encoding="utf-8")
+
+    def load(release):
+        device = BusDevice(1, {0: (9, 0)}, "", f"428.{release}.000")
+        found = geraet.load_description(device)
+        return found and {v.var: v.values[5] for v in found}
+
+    assert load(220) == {"A": "W1"}
+    assert load(250) == {"A": "H5", "B": "x"}
+    # Zwischen zwei bekannten Ständen gibt es trotzdem keine Beschreibung.
+    assert load(230) is None
+
+
 def test_decode():
     system, burner = variables(SG), variables(FA)
 
@@ -125,7 +152,7 @@ def test_installed():
 REAL = ROOT / "custom_components" / "weishaupt_wtc" / "geraete"
 
 
-@pytest.mark.skipif(not (REAL / "428_220.json").exists(), reason="Beschreibungen nur lokal")
+@pytest.mark.skipif(not (REAL / "428.json").exists(), reason="Beschreibungen nur lokal")
 def test_real_descriptions(monkeypatch):
     """Echte Antworten einer WTC 15 gegen die umgewandelten Original-VDFs."""
     monkeypatch.setattr(geraet, "DIRECTORY", REAL)

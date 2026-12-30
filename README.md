@@ -6,7 +6,7 @@ Home-Assistant-Integration für Weishaupt-WTC-Gasthermen über die lokale JSON-S
 
 1. **Busscan:** Modultabelle des Systemgeräts lesen (`01/00/5F03`). Ergebnis: alle Geräte mit ihren Modulen.
 2. **Firmware:** Name und Softwarestand jedes Geräts lesen, z. B. `428.220.000` oder `04_AB_D` mit Bündel `334EE`.
-3. **Beschreibung:** Dazu die passende Datei laden, z. B. `geraete/428_220.json`. Nur ein exakter Treffer zählt, denn andere Stände können andere Register haben. Ohne Treffer erscheint das Gerät ohne Werte, und im Protokoll steht eine Warnung.
+3. **Beschreibung:** Dazu die Datei des Gerätecodes laden, z. B. `geraete/428.json`. Sie enthält alle bekannten Softwarestände, und bei jedem Eintrag steht unter `releases`, für welche Stände er gilt. Nur ein exakt bekannter Stand zählt, denn andere Stände können andere Register haben. Ohne Treffer erscheint das Gerät ohne Werte, und im Protokoll steht eine Warnung.
 4. **Optionen:** Verbaute Ausstattung abfragen (Heizkreis, Zirkulation, Solar, Combi, Sensor VPT ...). Werte nicht verbauter Ausstattung fallen weg.
 5. **Abfrage:** Die Werte aus `auswahl.json` werden periodisch gelesen. Register, die das Gerät ablehnt, bekommen keine Entität. Nicht angeschlossene Fühler sind zunächst deaktiviert.
 
@@ -15,7 +15,7 @@ Home-Assistant-Integration für Weishaupt-WTC-Gasthermen über die lokale JSON-S
 Die Gerätebeschreibungen sind nicht im Repository. Sie werden aus den VDF-Dateien von WEM-Diag erzeugt:
 
 1. VDF-Dateien nach `.vdf` legen, dazu `texte.json` mit den Klartexten (`{"txt_FLAMME": "Flamme", ...}`).
-2. `python tools/vdf_zu_json.py` ausführen.
+2. `python tools/vdf_zu_json.py` ausführen. Das erzeugt `428.json` (Systemgerät) und `334.json` (Feuerungsautomat). Andere Geräte gehen mit ihrem Code, z. B. `python tools/vdf_zu_json.py 335`.
 3. `custom_components/weishaupt_wtc` in den Ordner `custom_components` von Home Assistant kopieren und Home Assistant neu starten.
 4. Unter **Einstellungen > Geräte & Dienste** die Integration „Weishaupt WTC“ hinzufügen.
 

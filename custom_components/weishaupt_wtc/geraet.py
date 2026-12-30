@@ -88,16 +88,21 @@ class Variable:
 
 def load_description(device: BusDevice) -> list[Variable] | None:
     """Lädt die Beschreibung genau zu dieser Firmware. None: keine vorhanden."""
-    if (key := device.description_id) is None:
+    if device.description_id is None:
         return None
+    code, release = device.description_id
     try:
-        text = (DIRECTORY / f"{key[0]}_{key[1]:03d}.json").read_text(encoding="utf-8")
+        description = json.loads((DIRECTORY / f"{code}.json").read_text(encoding="utf-8"))
     except FileNotFoundError:
+        return None
+    if release not in description["releases"]:
         return None
     # Der Feuerungsautomat ist sicherheitsrelevant und bleibt immer nur lesbar.
     burner = any(mi == BURNER_MI for mi, _ in device.modules.values())
     result = []
-    for v in json.loads(text)["variables"]:
+    for v in description["variables"]:
+        if not any(first <= release <= last for first, last in v["releases"]):
+            continue
         module = device.modules.get(v["cadr"])
         if module is None or v["index"] < v["cadr"]:
             continue

@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Wandelt WEM-Diag-Gerätedateien (VDF) in JSON-Gerätebeschreibungen um.
 
-    python tools/vdf_zu_json.py            # alle Dateien aus .vdf
-    python tools/vdf_zu_json.py DATEI ...  # nur diese Dateien
+    python tools/vdf_zu_json.py           # Systemgerät 428 und Feuerungsautomat 334
+    python tools/vdf_zu_json.py CODE ...  # nur diese Gerätecodes
 
-Ergebnis: custom_components/weishaupt_wtc/geraete/<Code>_<Stand>.json
+Ergebnis: custom_components/weishaupt_wtc/geraete/<Code>.json mit allen Softwareständen.
 Die Klartexte zu den txt_-Kürzeln kommen aus .vdf/texte.json.
 """
 
-from collections import Counter
+from collections import Counter, defaultdict
+from itertools import groupby
 import json
 from pathlib import Path
 import re
@@ -95,10 +96,14 @@ def parse_variable(line):
     return result
 
 
-def convert(path, texts):
-    # Der Dateiname nennt Code und Softwarestand immer richtig, [Info] nicht.
+def identify(path):
+    """(Gerätecode, Softwarestand). Der Dateiname ist immer richtig, [Info] nicht."""
     match = re.fullmatch(r"(?:WH(\d\d)|(\d{4})WH)(\d{3})", path.stem.upper())
-    release, code = int(match[1] or match[2]), int(match[3])
+    return int(match[3]), int(match[1] or match[2])
+
+
+def convert(path, texts):
+    code, _ = identify(path)
     sections = parse_sections(path)
     variables, skipped = {}, []
     for line in sections["PVARS"]:
@@ -184,28 +189,56 @@ def convert(path, texts):
     for v in shown:
         if count[v["name"]] > 1:
             v["name"] = f"{v['name']} ({v['var']})"
-    return {"code": code, "release": release, "variables": list(variables.values())}, skipped
+    return list(variables.values()), skipped
 
 
-def main(paths):
+def merge(by_release):
+    """Fasst {Softwarestand: Variablen} zusammen. Gleiche Einträge stehen nur einmal da.
+
+    "releases" nennt je Eintrag die Bereiche [von, bis] innerhalb der bekannten Stände.
+    """
+    releases = sorted(by_release)
+    entries = defaultdict(set)
+    for release in releases:
+        for v in by_release[release]:
+            entries[json.dumps(v, ensure_ascii=False)].add(release)
+    variables = []
+    for text, valid in entries.items():
+        runs = [list(run) for inside, run in groupby(releases, valid.__contains__) if inside]
+        variables.append(json.loads(text) | {"releases": [[run[0], run[-1]] for run in runs]})
+    return {"releases": releases, "variables": variables}
+
+
+def main(codes):
     texts = {
         k.lower(): v
         for k, v in json.loads((SOURCE / "texte.json").read_text(encoding="utf-8")).items()
     }
     TARGET.mkdir(parents=True, exist_ok=True)
     # Kurze Namen zuerst: Gibt es WH01335 und 0001WH335, gewinnt die neuere Schreibweise.
-    for path in sorted(paths, key=lambda p: (not p.stem.upper().startswith("WH"), p.name)):
-        description, skipped = convert(path, texts)
-        head = f'{{"code":{description["code"]},"release":{description["release"]},"variables":[\n'
+    paths = sorted(
+        (p for p in SOURCE.iterdir() if p.suffix.upper() == ".VDF"),
+        key=lambda p: (not p.stem.upper().startswith("WH"), p.name),
+    )
+    for code in codes:
+        by_release = {}
+        for path in paths:
+            if identify(path)[0] == code:
+                by_release[identify(path)[1]], skipped = convert(path, texts)
+                print(f"{path.name}: {len(skipped)} Zeilen ausgelassen")
+        if not by_release:
+            sys.exit(f"Keine VDF-Dateien für Gerätecode {code}")
+        merged = merge(by_release)
         rows = ",\n".join(
-            json.dumps(v, ensure_ascii=False, separators=(",", ":"))
-            for v in description["variables"]
+            json.dumps(v, ensure_ascii=False, separators=(",", ":")) for v in merged["variables"]
         )
-        target = TARGET / f"{description['code']}_{description['release']:03d}.json"
-        target.write_text(f"{head}{rows}\n]}}\n", encoding="utf-8", newline="\n")
-        print(f"{path.name} -> {target.name}: {len(description['variables'])} Variablen, "
-              f"{len(skipped)} ausgelassen")
+        target = TARGET / f"{code}.json"
+        target.write_text(
+            f'{{"releases":{merged["releases"]},"variables":[\n{rows}\n]}}\n',
+            encoding="utf-8", newline="\n",
+        )
+        print(f"{target.name}: {len(by_release)} Stände, {len(merged['variables'])} Einträge")
 
 
 if __name__ == "__main__":
-    main([Path(p) for p in sys.argv[1:]] or [p for p in SOURCE.iterdir() if p.suffix.upper() == ".VDF"])
+    main([int(code) for code in sys.argv[1:]] or [428, 334])

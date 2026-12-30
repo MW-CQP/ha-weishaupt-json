@@ -124,9 +124,10 @@ def session(heating):
 def _descriptions(tmp_path, monkeypatch):
     """Erzeugt die Beschreibungen aus den Testdateien und schaltet Wartezeiten ab."""
     for vdf in Path(__file__).parent.glob("*.VDF"):
-        description, _ = vdf_zu_json.convert(vdf, TEXTS)
-        name = f"{description['code']}_{description['release']:03d}.json"
-        (tmp_path / name).write_text(json.dumps(description), encoding="utf-8")
+        code, release = vdf_zu_json.identify(vdf)
+        variables, _ = vdf_zu_json.convert(vdf, TEXTS)
+        merged = vdf_zu_json.merge({release: variables})
+        (tmp_path / f"{code}.json").write_text(json.dumps(merged), encoding="utf-8")
     monkeypatch.setattr(geraet, "DIRECTORY", tmp_path)
     monkeypatch.setattr("custom_components.weishaupt_wtc.client.REQUEST_GAP", 0)
 
