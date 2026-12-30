@@ -19,6 +19,7 @@
     ],
     "60": [
       "MOD_HC_Temperature_Array_01",
+      "MOD_HC_Temp_Outside_Mixed_02",
       "MOD_HC_ACT_Temp_Room_DES_02",
       "MOD_HC_ACT_Temp_Flow_DES_02",
       "MOD_HC_act_fct_status_03",
@@ -29,6 +30,8 @@
       "Setpoint_Boiler_Pump_02"
     ],
     "600": [
+      "MOD_HC_Temp_Flow_heat_min_02",
+      "MOD_HC_Temp_Flow_heat_max_02",
       "DEV_Stat_Hs_Qntyheat_Hc_1A",
       "DEV_Stat_Hs_Qntyheat_Hc_26",
       "DEV_Stat_Hs_Qntyheat_Hc_32",

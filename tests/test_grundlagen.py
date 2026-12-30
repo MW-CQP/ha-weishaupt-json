@@ -132,15 +132,15 @@ def test_time_program():
     week = [value for day in WEEK for value in day]
     text = "00:00 Absenk, 05:30 Komfort, 23:00 Absenk"
     assert zeitprogramm.format_day(week, 6, LEVELS) == text
-    assert zeitprogramm.change(week, *zeitprogramm.parse(text, 6, LEVELS)) == week
+    assert zeitprogramm.change(week, {6: zeitprogramm.parse(text, 6, LEVELS)[1]}) == week
     days, points = zeitprogramm.parse("sa-So: 7:15 komfort, 22:00 Normal", 0, LEVELS)
     assert (list(days), points) == ([5, 6], [(0, 2), (435, 3), (1320, 2)])
-    new = zeitprogramm.change(week, days, points)
+    new = zeitprogramm.change(week, dict.fromkeys(days, points))
     assert new[::16] == [1, 1, 1, 1, 1, 2, 2]
     assert new[:80] == week[:80]
     assert new[80:85] == [2, MARKER | 0x2000, MARKER | 0x31B3, MARKER | 0x2528, 0]
     with pytest.raises(ValueError):
-        zeitprogramm.change([9, *week[1:]], days, points)
+        zeitprogramm.change([9, *week[1:]], dict.fromkeys(days, points))
 
 
 @pytest.mark.parametrize("text", [

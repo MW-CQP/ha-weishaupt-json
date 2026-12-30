@@ -35,5 +35,17 @@
       "already_configured": "Diese Heizung ist schon eingerichtet",
       "reconfigure_successful": "Zugangsdaten geändert"
     }
+  },
+  "services": {
+    "set_time_program": {
+      "name": "Zeitprogramm ändern",
+      "description": "Ändert mehrere Tage eines Zeitprogramms in einem Schreibvorgang. Als Ziel genau einen Wochentag des Programms wählen.",
+      "fields": {
+        "days": {
+          "name": "Tage",
+          "description": "Wochentag und Schaltpunkte, z. B. Montag: 00:00 Absenk, 05:30 Komfort."
+        }
+      }
+    }
   }
 }

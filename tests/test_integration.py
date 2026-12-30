@@ -177,6 +177,20 @@ async def test_time_program(hass, entry, heating):
     assert hass.states.get(entity_id(hass, monday)).state == old
     with pytest.raises(HomeAssistantError):
         await _set(hass, "text", "set_value", sunday, value="06:20 Komfort")
+    # Mehrere Tage auf einmal, wie aus dem Dashboard
+    heating.writes.clear()
+    days = {"Montag": "06:00 Normal", "Sonntag": old}
+    await hass.services.async_call(
+        DOMAIN, "set_time_program",
+        {"entity_id": entity_id(hass, monday), "days": days}, blocking=True,
+    )
+    assert hass.states.get(entity_id(hass, monday)).state == "00:00 Normal, 06:00 Normal"
+    assert hass.states.get(entity_id(hass, sunday)).state == old
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            DOMAIN, "set_time_program",
+            {"entity_id": entity_id(hass, monday), "days": {"Montag": "25:00 Normal"}}, blocking=True,
+        )
     del heating.registers["0200255110"]
     heating.writes.clear()
     with pytest.raises(HomeAssistantError):
@@ -197,3 +211,14 @@ async def test_errors(hass, entry):
     assert state.state == "225"
     counts = {k: v for k, v in state.attributes.items() if k[0] in "WF"}
     assert counts == {"W22 Flammenausfall im Betrieb": 213, "F21 Keine Flamme": 12}
+
+
+async def test_panel(hass, entry, hass_client):
+    path = f"weishaupt-{entry.entry_id.lower()}"
+    panel = hass.data["frontend_panels"][path].to_response()
+    assert panel["config"]["entry_id"] == entry.entry_id
+    client = await hass_client()
+    response = await client.get(panel["config"]["_panel_custom"]["module_url"])
+    assert response.status == 200
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert path not in hass.data["frontend_panels"]

@@ -2,11 +2,17 @@
 
 import asyncio
 
+import voluptuous as vol
+
 from homeassistant.components.text import TextEntity
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.entity_platform import (
+    AddConfigEntryEntitiesCallback,
+    async_get_current_platform,
+)
 
 from .client import WeishauptError
 from .coordinator import WeishauptConfigEntry
@@ -22,6 +28,12 @@ async def async_setup_entry(
     entry: WeishauptConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
+    # Für das Dashboard: mehrere Tage in einem Schreibvorgang.
+    async_get_current_platform().async_register_entity_service(
+        "set_time_program",
+        {vol.Required("days"): vol.All({vol.In(DAYS): cv.string}, vol.Length(min=1))},
+        "async_set_days",
+    )
     hourly = entry.runtime_data.hourly
     async_add_entities(
         WeishauptProgramDay(entry, hourly, point, day)
@@ -54,17 +66,35 @@ class WeishauptProgramDay(WeishauptEntity, TextEntity):
         )
 
     async def async_set_value(self, value: str) -> None:
+        """Ein Tag oder mit "Mo-Fr: ..." mehrere Tage."""
+        try:
+            days, points = parse(value, self._day, self._levels)
+        except ValueError as err:
+            raise HomeAssistantError(f"{self.name}: {err}") from err
+        await self._async_write_days(dict.fromkeys(days, points))
+
+    async def async_set_days(self, days: dict[str, str]) -> None:
+        """Dienst set_time_program: Tag -> Schaltpunkte."""
+        try:
+            new = {
+                DAYS.index(day): parse(text, DAYS.index(day), self._levels)[1]
+                for day, text in days.items()
+            }
+        except ValueError as err:
+            raise HomeAssistantError(f"{self.name}: {err}") from err
+        await self._async_write_days(new)
+
+    async def _async_write_days(self, days: dict[int, list[tuple[int, int]]]) -> None:
         """Schreibt nur geänderte Werte und liest sie zurück."""
         client = self.coordinator.client
         try:
-            days, points = parse(value, self._day, self._levels)
             async with self.coordinator.write_lock:
                 # Frisch lesen: Am Gerät kann das Programm inzwischen geändert worden sein.
                 current = await client.read(self._addresses)
                 if len(current) != len(self._addresses):
                     raise WeishauptError("Programm nicht vollständig lesbar, nichts geändert")
                 self.coordinator.data.update(current)
-                week = change([int.from_bytes(current[a]) for a in self._addresses], days, points)
+                week = change([int.from_bytes(current[a]) for a in self._addresses], days)
                 changed = {
                     address: new.to_bytes(4)
                     for address, new in zip(self._addresses, week)

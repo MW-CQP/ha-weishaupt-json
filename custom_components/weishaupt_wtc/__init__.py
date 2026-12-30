@@ -2,13 +2,20 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+from homeassistant.components import frontend, panel_custom
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.typing import ConfigType
+from homeassistant.loader import async_get_integration
 
 from .client import WeishauptAuthError, WeishauptClient, WeishauptError
+from .const import DOMAIN
 from .coordinator import (
     HOUR,
     WeishauptConfigEntry,
@@ -28,6 +35,19 @@ PLATFORMS = [
     Platform.TEXT,
     Platform.TIME,
 ]
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+PANEL_URL = f"/{DOMAIN}/heizung.js"
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Datei des Dashboards bereitstellen."""
+    path = Path(__file__).with_name("frontend") / "heizung.js"
+    await hass.http.async_register_static_paths([StaticPathConfig(PANEL_URL, str(path), False)])
+    return True
+
+
+def _panel_path(entry: WeishauptConfigEntry) -> str:
+    return f"weishaupt-{entry.entry_id.lower()}"
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: WeishauptConfigEntry) -> bool:
@@ -65,9 +85,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: WeishauptConfigEntry) ->
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     # Das dauert über eine Minute und soll den Start nicht aufhalten.
     entry.async_create_background_task(hass, plant.hourly.async_refresh(), "Stundenwerte lesen")
+    version = (await async_get_integration(hass, DOMAIN)).version
+    await panel_custom.async_register_panel(
+        hass,
+        _panel_path(entry),
+        "weishaupt-panel",
+        sidebar_title="Heizung",
+        sidebar_icon="mdi:radiator",
+        # Die Version sorgt dafür, dass der Browser nach einem Update neu lädt.
+        module_url=f"{PANEL_URL}?v={version}",
+        config={"entry_id": entry.entry_id},
+    )
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: WeishauptConfigEntry) -> bool:
     """Integration entladen."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unloaded := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        frontend.async_remove_panel(hass, _panel_path(entry))
+    return unloaded

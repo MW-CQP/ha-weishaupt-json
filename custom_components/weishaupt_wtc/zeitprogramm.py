@@ -81,15 +81,14 @@ def _groups(schedules: list[list[int]]) -> list[int]:
     return [numbers.setdefault(tuple(s), len(numbers) + 1) for s in schedules]
 
 
-def change(week: list[int], days: range, points: list[tuple[int, int]]) -> list[int]:
-    """Neue Woche. ValueError, wenn das Programm nicht wie erwartet aufgebaut ist."""
+def change(week: list[int], days: dict[int, list[tuple[int, int]]]) -> list[int]:
+    """Neue Woche mit den Schaltpunkten der angegebenen Tage. ValueError, wenn das Programm nicht wie erwartet aufgebaut ist."""
     schedules = [week[i + 1 : i + PER_DAY] for i in range(0, len(week), PER_DAY)]
     markers = {value >> 16 for schedule in schedules for value in schedule if value}
     if len(markers) != 1 or week[::PER_DAY] != _groups(schedules):
         raise ValueError("Unerwarteter Aufbau des Zeitprogramms, nichts geändert")
     marker = markers.pop()
-    schedule = [marker << 16 | level << 12 | minutes for minutes, level in points]
-    schedule += [0] * (PER_DAY - 1 - len(schedule))
-    for day in days:
-        schedules[day] = schedule
+    for day, points in days.items():
+        schedule = [marker << 16 | level << 12 | minutes for minutes, level in points]
+        schedules[day] = schedule + [0] * (PER_DAY - 1 - len(schedule))
     return [v for group, s in zip(_groups(schedules), schedules) for v in (group, *s)]

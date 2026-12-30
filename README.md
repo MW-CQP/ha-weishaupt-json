@@ -21,6 +21,18 @@ Die Gerätebeschreibungen sind nicht im Repository. Sie werden aus den VDF-Datei
 
 In der Heizung muss die JSON-Schnittstelle ein- und das WEM-Portal ausgeschaltet sein. Die Heizung bedient nur einen Client: vorher WEM-Diag beenden und andere Integrationen deaktivieren, die sie abfragen.
 
+## Dashboard
+
+Nach der Einrichtung erscheint in der Seitenleiste **Heizung**, es ist nichts weiter zu installieren.
+
+- **Übersicht:** Messwerte und Temperaturverlauf. Ein Klick auf einen Wert öffnet seine Details.
+- **Heizkurve:** Diagramm und Einstellungen. Änderungen sind sofort als Vorschau zu sehen. Weishaupt veröffentlicht keine Formel, die Kurve ist an das Diagramm der Anleitung 83309301 angenähert (Abweichung bis etwa 2 K).
+- **Zeitprogramme:** Niveau wählen und Zeiträume in den Zeitplan ziehen oder mit „Zeitraum eintragen“ eingeben.
+- **Einstellungen:** Betriebsart, Warmwasser, Party und Urlaub.
+- **Fehler:** Fehlerlisten mit Umgebungsdaten und Fehlerstatistik.
+
+Geschrieben wird erst mit **Speichern** und nur, was sich geändert hat. Das Dashboard steht in `custom_components/weishaupt_wtc/frontend/heizung.js`. Fehlt ein Wert in `auswahl.json`, fehlt er auch im Dashboard.
+
 ## Werte auswählen
 
 Alles steht in `custom_components/weishaupt_wtc/auswahl.json`. Namen sind VDF-Variablen. Bei `lesen`, `optionen` und `ausblenden` steht `*` für beliebige Zeichen. Nach einer Änderung die Integration neu laden.

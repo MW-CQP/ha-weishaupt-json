@@ -1,0 +1,11 @@
+set_time_program:
+  target:
+    entity:
+      integration: weishaupt_wtc
+      domain: text
+  fields:
+    days:
+      required: true
+      example: '{"Montag": "00:00 Absenk, 05:30 Komfort, 23:00 Absenk"}'
+      selector:
+        object:

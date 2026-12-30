@@ -35,5 +35,17 @@
       "already_configured": "This heating is already configured",
       "reconfigure_successful": "Credentials updated"
     }
+  },
+  "services": {
+    "set_time_program": {
+      "name": "Set time program",
+      "description": "Changes several days of a time program in one go. Target exactly one weekday entity of the program.",
+      "fields": {
+        "days": {
+          "name": "Days",
+          "description": "Weekday (in German) and switch points, e.g. Montag: 00:00 Absenk, 05:30 Komfort."
+        }
+      }
+    }
   }
 }
