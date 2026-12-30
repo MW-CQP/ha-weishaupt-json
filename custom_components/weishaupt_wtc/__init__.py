@@ -18,6 +18,7 @@ from .client import WeishauptAuthError, WeishauptClient, WeishauptError
 from .const import DOMAIN
 from .coordinator import (
     HOUR,
+    PlantDevice,
     WeishauptConfigEntry,
     WeishauptCoordinator,
     async_read_plant,
@@ -48,6 +49,21 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 def _panel_path(entry: WeishauptConfigEntry) -> str:
     return f"weishaupt-{entry.entry_id.lower()}"
+
+
+def _id_data(device: PlantDevice) -> dict[str, str | int | float | None]:
+    """ID-Daten eines Geräts für das Dashboard, Bezeichnungen wie in WEM-Diag."""
+    bus = device.bus
+    return {
+        "Gerätetyp": bus.name or f"Busgerät {bus.number}",
+        "Fertigungsdatum": bus.date,
+        "Softwareversion": bus.firmware,
+        "Hardwareversion": bus.hardware,
+        "Seriennummer": str(bus.serial or ""),
+        "Version VPT": next(
+            (v for name, v in device.options.items() if name.startswith("Version VPT")), None
+        ),
+    }
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: WeishauptConfigEntry) -> bool:
@@ -94,7 +110,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: WeishauptConfigEntry) ->
         sidebar_icon="mdi:radiator",
         # Die Version sorgt dafür, dass der Browser nach einem Update neu lädt.
         module_url=f"{PANEL_URL}?v={version}",
-        config={"entry_id": entry.entry_id},
+        config={"entry_id": entry.entry_id, "devices": [_id_data(d) for d in plant.devices]},
     )
     return True
 

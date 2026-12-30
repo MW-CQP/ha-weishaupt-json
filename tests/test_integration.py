@@ -229,6 +229,13 @@ async def test_panel(hass, entry, hass_client):
     path = f"weishaupt-{entry.entry_id.lower()}"
     panel = hass.data["frontend_panels"][path].to_response()
     assert panel["config"]["entry_id"] == entry.entry_id
+    system, burner = panel["config"]["devices"]
+    assert burner == {
+        "Gerätetyp": "WEM-FA-G", "Fertigungsdatum": "19/19", "Softwareversion": "04_AB_D",
+        "Hardwareversion": "01.10", "Seriennummer": "123456789", "Version VPT": 1.02,
+    }
+    # Das Systemgerät antwortet hier nur auf Name und Software.
+    assert [k for k, v in system.items() if v] == ["Gerätetyp", "Softwareversion"]
     client = await hass_client()
     response = await client.get(panel["config"]["_panel_custom"]["module_url"])
     assert response.status == 200

@@ -94,6 +94,7 @@
   },
 
   "optionen": [
+    "VPT2_Version_Number_02",
     "MOD_SM_Hyd_Crit_*",
     "MOD_SM_Hyd_Opt_*",
     "MOD_SM_Hyd_Selected_Hydraulic_02",

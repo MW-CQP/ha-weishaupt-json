@@ -120,8 +120,12 @@ button[aria-pressed=true], button[aria-selected=true]
   { border-color: var(--primary-color); box-shadow: inset 0 0 0 1px var(--primary-color); }
 button.primary:not(:disabled) { background: var(--primary-color);
   color: var(--text-primary-color, #fff); border-color: transparent; }
-main { padding: 12px; display: grid; gap: 12px; max-width: 1280px; margin: auto;
+main, footer { padding: 12px; display: grid; gap: 12px; max-width: 1280px; margin: auto;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
+footer { padding-top: 0; }
+dl { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; }
+dt { color: var(--secondary-text-color); font-size: 12px; }
+dd { margin: 0; }
 main[hidden] { display: none; }
 section { background: var(--panel); border: 1px solid var(--divider-color); border-radius: 12px;
   padding: 16px; min-width: 0; }
@@ -297,7 +301,16 @@ class WeishauptPanel extends HTMLElement {
       h("header", {}, this._menu, h("h1", {}, "Heizung")),
       h("nav", { role: "tablist" }, tabs),
       ...Object.values(pages),
+      this._idData(),
     );
+  }
+
+  /** ID-Daten aller Geräte, unter jeder Seite. Was ein Gerät nicht meldet, fehlt. */
+  _idData() {
+    const format = (value) => (typeof value === "number" ? value.toLocaleString("de-DE") : value);
+    return h("footer", {}, this._panel.config.devices.map((device) => h("section", {},
+      h("dl", {}, Object.entries(device).filter(([, value]) => value).map(([label, value]) =>
+        h("div", {}, h("dt", {}, label), h("dd", {}, format(value))))))));
   }
 
   _row(name, label) {

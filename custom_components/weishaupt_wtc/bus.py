@@ -29,6 +29,9 @@ class BusDevice:
     name: str = ""
     firmware: str = ""
     bundle: str = ""
+    hardware: str = ""
+    date: str = ""
+    serial: int = 0
 
     @property
     def description_id(self) -> tuple[int, int] | None:
@@ -70,15 +73,22 @@ async def async_scan(client: WeishauptClient) -> list[BusDevice]:
         main = device.modules[0]
         name = Address(*main, 0x1008, 0, 0x1C, text=True)
         firmware = Address(*main, 0x100A, 0, 0x0D, text=True)
-        wanted = [name, firmware]
+        hardware = Address(*main, 0x1009, 0, 6, text=True)
+        date = Address(*main, 0x2011, 0, 6, text=True)
+        serial = Address(*main, 0x1018, 4, 4)
+        wanted = [name, firmware, hardware, date, serial]
         bundle = None
         if module := next((m for m in device.modules.values() if m[0] == BUNDLE_MI), None):
             bundle = Address(*module, 0x2500, 0, 5, text=True)
             wanted.append(bundle)
+        # Was ein Gerät nicht kennt, fehlt in der Antwort.
         texts = await client.read(wanted)
         device.name = texts.get(name, "")
         device.firmware = texts.get(firmware, "")
         device.bundle = texts.get(bundle, "")
+        device.hardware = texts.get(hardware, "")
+        device.date = texts.get(date, "")
+        device.serial = int.from_bytes(texts.get(serial, b""))
         if not device.firmware:
             raise WeishauptError(f"Busscan: Firmware von Gerät {device.number} nicht lesbar")
     return sorted(devices.values(), key=lambda d: d.number)

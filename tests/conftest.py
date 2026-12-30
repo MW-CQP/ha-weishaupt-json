@@ -51,6 +51,7 @@ EXTRA = {
         _setting("MOD_HC_Vacation_Date_End_04", 0x2585, 31),
     ],
     334: [
+        _variable("VPT2_Version_Number_02", 0x263A, 0x100, 2, name="Version VPT", factor=0.001),
         *_block("Elster_History_1a_", 0x29E0, 0x100, range(3, 99), 2),
         *_block("Elster_History_2a_", 0x29E1, 0x100, range(3, 243), 2),
         *_block("Elster_History_2b_", 0x29E2, 0x100, range(3, 19), 2),
@@ -99,6 +100,7 @@ class FakeHeating:
             "0200258502": "0e", "0200258503": "01", "0200258504": "01",
             "0900253c1a": "00002554", "0900253c1b": "00002734", "0900253d1a": "000005d6",
             "0900253c26": "0004f874", "0900253c32": "001e234f",
+            "0700101804": "075bcd15", "0901263a02": "03fc",
             "0700270016": "00d5", "0700270095": "000c", "070027009c": "0000",
         }
         values = [value for day in WEEK for value in day]
@@ -113,6 +115,8 @@ class FakeHeating:
             "0900100800": "Systemgeraet",
             "0700100a00": "04_AB_D",
             "0700100800": "WEM-FA-G",
+            "0700100900": "01.10",
+            "0700201100": "19/19",
             "0a01250000": "334EE",
         }
         self.writes = []

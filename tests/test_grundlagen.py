@@ -20,7 +20,8 @@ import vdf_zu_json
 ROOT = Path(__file__).resolve().parent.parent
 SG = BusDevice(1, {0: (9, 0), 0x50: (10, 0), 0x100: (1, 0), 0x400: (2, 0), 0x500: (3, 0),
                    0x600: (6, 0), 0x700: (5, 0)}, "Systemgeraet", "428.220.000")
-FA = BusDevice(2, {0: (7, 0), 0x100: (9, 1), 0x600: (10, 1)}, "WEM-FA-G", "04_AB_D", "334EE")
+FA = BusDevice(2, {0: (7, 0), 0x100: (9, 1), 0x600: (10, 1)}, "WEM-FA-G", "04_AB_D", "334EE",
+               "01.10", "19/19", 123456789)
 
 
 def variables(device):

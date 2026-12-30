@@ -32,6 +32,8 @@ Nach der Einrichtung erscheint in der Seitenleiste **Heizung**, es ist nichts we
 - **Einstellungen:** Betriebsart, Warmwasser, Party und Urlaub.
 - **Fehler:** Fehlerlisten mit Umgebungsdaten und Fehlerstatistik.
 
+Unter jeder Seite stehen die ID-Daten aller Geräte am Bus: Gerätetyp, Fertigungsdatum, Software- und Hardwareversion, Seriennummer und Version VPT, soweit das Gerät sie meldet.
+
 Geschrieben wird erst mit **Speichern** und nur, was sich geändert hat. Das Dashboard steht in `custom_components/weishaupt_wtc/frontend/heizung.js`. Fehlt ein Wert in `auswahl.json`, fehlt er auch im Dashboard.
 
 ## Werte auswählen

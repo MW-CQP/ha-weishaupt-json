@@ -24,6 +24,8 @@ def device_info(entry: WeishauptConfigEntry, device: PlantDevice) -> DeviceInfo:
         name=bus.name or f"Busgerät {bus.number}",
         model=bus.name or None,
         sw_version=bus.firmware or None,
+        hw_version=bus.hardware or None,
+        serial_number=str(bus.serial) if bus.serial else None,
     )
 
 
